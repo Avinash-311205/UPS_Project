@@ -7,7 +7,9 @@ using Backend.Modules.Identity.Models;
 using Backend.Modules.Identity.Services;
 using Backend.Modules.Tenants.Interfaces;
 using Backend.Modules.Tenants.Models;
+using Backend.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 
 namespace Backend.Modules.IAM.Tests
@@ -73,6 +75,35 @@ namespace Backend.Modules.IAM.Tests
             }
             return Task.FromResult(user);
         }
+
+        private readonly List<Role> _roles = new()
+        {
+            new Role { Id = 1, Name = "Administrator", NormalizedName = "ADMIN", Description = "Full operational control" },
+            new Role { Id = 2, Name = "Hub Operator", NormalizedName = "HUB_OPERATOR", Description = "Frontline operator" },
+            new Role { Id = 3, Name = "Security Manager", NormalizedName = "SECURITY_MANAGER", Description = "Forensic and security lead" }
+        };
+
+        public Task<IEnumerable<Role>> GetRolesAsync(CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult<IEnumerable<Role>>(_roles);
+        }
+
+        public Task<Role?> GetRoleByIdOrCodeAsync(int? roleId, string? roleCode, CancellationToken cancellationToken = default)
+        {
+            if (roleId.HasValue && roleId.Value > 0)
+            {
+                return Task.FromResult(_roles.FirstOrDefault(r => r.Id == roleId.Value));
+            }
+
+            if (!string.IsNullOrWhiteSpace(roleCode))
+            {
+                var trimmed = roleCode.Trim();
+                var normalized = trimmed.ToUpperInvariant();
+                return Task.FromResult(_roles.FirstOrDefault(r => r.NormalizedName == normalized || r.Name.Equals(trimmed, StringComparison.OrdinalIgnoreCase)));
+            }
+
+            return Task.FromResult<Role?>(null);
+        }
     }
 
     public class InMemoryTenantRepository : ITenantRepository
@@ -135,7 +166,8 @@ namespace Backend.Modules.IAM.Tests
             {
                 var userRepo = new InMemoryUserRepository();
                 var tenantRepo = new InMemoryTenantRepository();
-                var authService = new AuthService(userRepo, tenantRepo, passwordHasher, config);
+                using var dbContext = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().Options);
+                var authService = new AuthService(userRepo, tenantRepo, passwordHasher, config, dbContext);
 
                 var registerDto = new RegisterDTO
                 {
@@ -186,7 +218,8 @@ namespace Backend.Modules.IAM.Tests
                 iamUser.PasswordHash = passwordHasher.HashPassword(iamUser, "IamPass123!");
                 userRepo.AddAsync(iamUser).GetAwaiter().GetResult();
 
-                var authService = new AuthService(userRepo, tenantRepo, passwordHasher, config);
+                using var dbContext = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().Options);
+                var authService = new AuthService(userRepo, tenantRepo, passwordHasher, config, dbContext);
 
                 var rootLogin = authService.LoginAsync(new LoginDTO { Email = "root@logistics.com", Password = "RootPass123!" }).GetAwaiter().GetResult();
                 if (rootLogin == null) throw new Exception("Root login failed.");
@@ -219,7 +252,8 @@ namespace Backend.Modules.IAM.Tests
                 inactiveUser.PasswordHash = passwordHasher.HashPassword(inactiveUser, "Pass123!");
                 userRepo.AddAsync(inactiveUser).GetAwaiter().GetResult();
 
-                var authService = new AuthService(userRepo, tenantRepo, passwordHasher, config);
+                using var dbContext = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().Options);
+                var authService = new AuthService(userRepo, tenantRepo, passwordHasher, config, dbContext);
 
                 var result = authService.LoginAsync(new LoginDTO { Email = "disabled@logistics.com", Password = "Pass123!" }).GetAwaiter().GetResult();
                 if (result != null) throw new Exception("Expected login to fail for deactivated account.");
@@ -503,6 +537,343 @@ namespace Backend.Modules.IAM.Tests
                 // Verify login with new password succeeds
                 var verifyNew = passwordHasher.VerifyHashedPassword(userAfter, userAfter.PasswordHash, "NewSecurePassword456!");
                 if (verifyNew == PasswordVerificationResult.Failed) throw new Exception("New password verification failed.");
+            });
+
+            // 11. Root can assign operational role (ADMIN) to IAM user, rotating SecurityStamp
+            RunTest("Root can assign operational role (ADMIN) to IAM user, rotating SecurityStamp", () =>
+            {
+                var tenantId = Guid.NewGuid();
+                var tenantContext = new MockTenantContext { TenantId = tenantId };
+                var userRepo = new InMemoryUserRepository();
+                var iamService = new IamService(userRepo, tenantContext, passwordHasher);
+
+                var oldStamp = Guid.NewGuid().ToString("N");
+                var iamUser = new User
+                {
+                    Username = "OpsAdmin",
+                    Email = "opsadmin@iam.com",
+                    TenantId = tenantId,
+                    AccountType = AccountType.IAM,
+                    Status = UserStatus.Active,
+                    RoleId = null,
+                    SecurityStamp = oldStamp
+                };
+                userRepo.AddAsync(iamUser).GetAwaiter().GetResult();
+
+                var result = iamService.AssignRoleAsync(iamUser.Id, new AssignIamUserRoleDTO
+                {
+                    RoleCode = "ADMIN"
+                }, callerUserId: 999).GetAwaiter().GetResult();
+
+                if (result == null) throw new Exception("AssignRoleAsync returned null.");
+                if (result.RoleId != 1) throw new Exception($"Expected RoleId 1, got {result.RoleId}");
+                if (result.RoleCode != "ADMIN") throw new Exception($"Expected RoleCode ADMIN, got {result.RoleCode}");
+                if (result.RoleName != "Administrator") throw new Exception($"Expected RoleName Administrator, got {result.RoleName}");
+
+                var userAfter = userRepo.GetByIdAsync(iamUser.Id).GetAwaiter().GetResult();
+                if (userAfter!.SecurityStamp == oldStamp) throw new Exception("SecurityStamp was not rotated on role assignment.");
+                if (userAfter.RoleId != 1) throw new Exception("User RoleId was not persisted in repository.");
+            });
+
+            // 12. Root can change operational role (ADMIN -> HUB_OPERATOR), rotating SecurityStamp
+            RunTest("Root can change operational role (ADMIN -> HUB_OPERATOR), rotating SecurityStamp", () =>
+            {
+                var tenantId = Guid.NewGuid();
+                var tenantContext = new MockTenantContext { TenantId = tenantId };
+                var userRepo = new InMemoryUserRepository();
+                var iamService = new IamService(userRepo, tenantContext, passwordHasher);
+
+                var stamp1 = Guid.NewGuid().ToString("N");
+                var iamUser = new User
+                {
+                    Username = "Operator1",
+                    Email = "operator1@iam.com",
+                    TenantId = tenantId,
+                    AccountType = AccountType.IAM,
+                    Status = UserStatus.Active,
+                    RoleId = 1,
+                    Role = new Role { Id = 1, Name = "Administrator", NormalizedName = "ADMIN" },
+                    SecurityStamp = stamp1
+                };
+                userRepo.AddAsync(iamUser).GetAwaiter().GetResult();
+
+                var result = iamService.AssignRoleAsync(iamUser.Id, new AssignIamUserRoleDTO
+                {
+                    RoleCode = "HUB_OPERATOR"
+                }, callerUserId: 999).GetAwaiter().GetResult();
+
+                if (result == null) throw new Exception("AssignRoleAsync returned null.");
+                if (result.RoleId != 2) throw new Exception($"Expected RoleId 2, got {result.RoleId}");
+                if (result.RoleCode != "HUB_OPERATOR") throw new Exception($"Expected RoleCode HUB_OPERATOR, got {result.RoleCode}");
+
+                var userAfter = userRepo.GetByIdAsync(iamUser.Id).GetAwaiter().GetResult();
+                if (userAfter!.SecurityStamp == stamp1) throw new Exception("SecurityStamp was not rotated on role change.");
+                if (userAfter.RoleId != 2) throw new Exception("User RoleId was not updated to 2.");
+            });
+
+            // 13. Root can unassign operational role, returning user to unassigned and rotating SecurityStamp
+            RunTest("Root can unassign operational role, returning user to unassigned and rotating SecurityStamp", () =>
+            {
+                var tenantId = Guid.NewGuid();
+                var tenantContext = new MockTenantContext { TenantId = tenantId };
+                var userRepo = new InMemoryUserRepository();
+                var iamService = new IamService(userRepo, tenantContext, passwordHasher);
+
+                var stamp1 = Guid.NewGuid().ToString("N");
+                var iamUser = new User
+                {
+                    Username = "SecLead",
+                    Email = "seclead@iam.com",
+                    TenantId = tenantId,
+                    AccountType = AccountType.IAM,
+                    Status = UserStatus.Active,
+                    RoleId = 3,
+                    Role = new Role { Id = 3, Name = "Security Manager", NormalizedName = "SECURITY_MANAGER" },
+                    SecurityStamp = stamp1
+                };
+                userRepo.AddAsync(iamUser).GetAwaiter().GetResult();
+
+                // Unassign by passing null/empty
+                var result = iamService.AssignRoleAsync(iamUser.Id, new AssignIamUserRoleDTO
+                {
+                    RoleId = null,
+                    RoleCode = null
+                }, callerUserId: 999).GetAwaiter().GetResult();
+
+                if (result == null) throw new Exception("AssignRoleAsync returned null.");
+                if (result.RoleId != null) throw new Exception("RoleId should be null after unassigning.");
+                if (result.RoleCode != null) throw new Exception("RoleCode should be null after unassigning.");
+
+                var userAfter = userRepo.GetByIdAsync(iamUser.Id).GetAwaiter().GetResult();
+                if (userAfter!.SecurityStamp == stamp1) throw new Exception("SecurityStamp was not rotated on role unassignment.");
+                if (userAfter.RoleId != null) throw new Exception("User RoleId in DB should be null.");
+            });
+
+            // 14. Role assignment with invalid role code/id throws InvalidOperationException
+            RunTest("Role assignment with invalid role code/id throws InvalidOperationException", () =>
+            {
+                var tenantId = Guid.NewGuid();
+                var tenantContext = new MockTenantContext { TenantId = tenantId };
+                var userRepo = new InMemoryUserRepository();
+                var iamService = new IamService(userRepo, tenantContext, passwordHasher);
+
+                var iamUser = new User
+                {
+                    Username = "TestUser",
+                    Email = "testuser@iam.com",
+                    TenantId = tenantId,
+                    AccountType = AccountType.IAM,
+                    Status = UserStatus.Active
+                };
+                userRepo.AddAsync(iamUser).GetAwaiter().GetResult();
+
+                bool caught = false;
+                try
+                {
+                    iamService.AssignRoleAsync(iamUser.Id, new AssignIamUserRoleDTO
+                    {
+                        RoleCode = "NONEXISTENT_ROLE"
+                    }, callerUserId: 999).GetAwaiter().GetResult();
+                }
+                catch (InvalidOperationException)
+                {
+                    caught = true;
+                }
+
+                if (!caught) throw new Exception("Expected InvalidOperationException for invalid role code.");
+            });
+
+            // 15. Root cannot assign role to another tenant's IAM user (cross-tenant blocked)
+            RunTest("Root cannot assign role to another tenant's IAM user (cross-tenant blocked)", () =>
+            {
+                var tenantA = Guid.NewGuid();
+                var tenantB = Guid.NewGuid();
+                var tenantContextA = new MockTenantContext { TenantId = tenantA };
+                var userRepo = new InMemoryUserRepository();
+                var iamServiceA = new IamService(userRepo, tenantContextA, passwordHasher);
+
+                var userB = new User
+                {
+                    Username = "TenantBUser",
+                    Email = "tenantb@iam.com",
+                    TenantId = tenantB,
+                    AccountType = AccountType.IAM,
+                    Status = UserStatus.Active
+                };
+                userRepo.AddAsync(userB).GetAwaiter().GetResult();
+
+                var result = iamServiceA.AssignRoleAsync(userB.Id, new AssignIamUserRoleDTO
+                {
+                    RoleCode = "ADMIN"
+                }, callerUserId: 999).GetAwaiter().GetResult();
+
+                if (result != null) throw new Exception("Cross-tenant role assignment MUST return null.");
+            });
+
+            // 16. Operational roles cannot be assigned to a Root account
+            RunTest("Operational roles cannot be assigned to a Root account", () =>
+            {
+                var tenantId = Guid.NewGuid();
+                var tenantContext = new MockTenantContext { TenantId = tenantId };
+                var userRepo = new InMemoryUserRepository();
+                var iamService = new IamService(userRepo, tenantContext, passwordHasher);
+
+                var rootUser = new User
+                {
+                    Username = "RootAdmin",
+                    Email = "root@tenant.com",
+                    TenantId = tenantId,
+                    AccountType = AccountType.Root,
+                    Status = UserStatus.Active
+                };
+                userRepo.AddAsync(rootUser).GetAwaiter().GetResult();
+
+                bool caught = false;
+                try
+                {
+                    iamService.AssignRoleAsync(rootUser.Id, new AssignIamUserRoleDTO
+                    {
+                        RoleCode = "ADMIN"
+                    }, callerUserId: 999).GetAwaiter().GetResult();
+                }
+                catch (InvalidOperationException)
+                {
+                    caught = true;
+                }
+
+                if (!caught) throw new Exception("Assigning role to Root account must throw InvalidOperationException.");
+            });
+
+            // 17. User cannot modify their own operational role assignment
+            RunTest("User cannot modify their own operational role assignment", () =>
+            {
+                var tenantId = Guid.NewGuid();
+                var tenantContext = new MockTenantContext { TenantId = tenantId };
+                var userRepo = new InMemoryUserRepository();
+                var iamService = new IamService(userRepo, tenantContext, passwordHasher);
+
+                var iamUser = new User
+                {
+                    Username = "SelfUser",
+                    Email = "self@iam.com",
+                    TenantId = tenantId,
+                    AccountType = AccountType.IAM,
+                    Status = UserStatus.Active
+                };
+                userRepo.AddAsync(iamUser).GetAwaiter().GetResult();
+
+                bool caught = false;
+                try
+                {
+                    // Caller ID is same as target user ID
+                    iamService.AssignRoleAsync(iamUser.Id, new AssignIamUserRoleDTO
+                    {
+                        RoleCode = "ADMIN"
+                    }, callerUserId: iamUser.Id).GetAwaiter().GetResult();
+                }
+                catch (InvalidOperationException)
+                {
+                    caught = true;
+                }
+
+                if (!caught) throw new Exception("Users modifying their own role must throw InvalidOperationException.");
+            });
+
+            // 18. GetAvailableRolesAsync returns all predefined operational roles
+            RunTest("GetAvailableRolesAsync returns all predefined operational roles", () =>
+            {
+                var tenantId = Guid.NewGuid();
+                var tenantContext = new MockTenantContext { TenantId = tenantId };
+                var userRepo = new InMemoryUserRepository();
+                var iamService = new IamService(userRepo, tenantContext, passwordHasher);
+
+                var roles = iamService.GetAvailableRolesAsync().GetAwaiter().GetResult().ToList();
+
+                if (roles.Count != 3) throw new Exception($"Expected 3 operational roles, got {roles.Count}");
+                if (!roles.Any(r => r.NormalizedName == "ADMIN")) throw new Exception("Missing ADMIN role");
+                if (!roles.Any(r => r.NormalizedName == "HUB_OPERATOR")) throw new Exception("Missing HUB_OPERATOR role");
+                if (!roles.Any(r => r.NormalizedName == "SECURITY_MANAGER")) throw new Exception("Missing SECURITY_MANAGER role");
+                if (!roles.Any(r => r.RoleCode == "ADMIN")) throw new Exception("Missing RoleCode ADMIN");
+            });
+
+            // 19. Selecting Admin successfully assigns ADMIN role (regression test for dropdown role assignment)
+            RunTest("Selecting Admin successfully assigns ADMIN role with RoleId and RoleCode", () =>
+            {
+                var tenantId = Guid.NewGuid();
+                var tenantContext = new MockTenantContext { TenantId = tenantId };
+                var userRepo = new InMemoryUserRepository();
+                var iamService = new IamService(userRepo, tenantContext, passwordHasher);
+
+                var oldStamp = Guid.NewGuid().ToString("N");
+                var iamUser = new User
+                {
+                    Username = "OpsAdminUser",
+                    Email = "opsadmin@iam.com",
+                    TenantId = tenantId,
+                    AccountType = AccountType.IAM,
+                    Status = UserStatus.Active,
+                    SecurityStamp = oldStamp
+                };
+                userRepo.AddAsync(iamUser).GetAwaiter().GetResult();
+
+                // 1. Get available roles as frontend does
+                var availableRoles = iamService.GetAvailableRolesAsync().GetAwaiter().GetResult().ToList();
+                var adminRole = availableRoles.FirstOrDefault(r => r.NormalizedName == "ADMIN" || r.RoleCode == "ADMIN");
+                if (adminRole == null) throw new Exception("ADMIN role not found in available roles.");
+
+                // 2. Submit exact payload generated when Admin option is selected in dropdown
+                var payload = new AssignIamUserRoleDTO
+                {
+                    RoleId = adminRole.Id,
+                    RoleCode = adminRole.NormalizedName
+                };
+
+                var result = iamService.AssignRoleAsync(iamUser.Id, payload, callerUserId: 999).GetAwaiter().GetResult();
+
+                if (result == null) throw new Exception("AssignRoleAsync returned null.");
+                if (result.RoleId != 1) throw new Exception($"Expected RoleId 1, got {result.RoleId}");
+                if (result.RoleCode != "ADMIN") throw new Exception($"Expected RoleCode ADMIN, got {result.RoleCode}");
+
+                var userAfter = userRepo.GetByIdAsync(iamUser.Id).GetAwaiter().GetResult();
+                if (userAfter!.SecurityStamp == oldStamp) throw new Exception("SecurityStamp was not rotated on role assignment.");
+                if (userAfter.RoleId != 1) throw new Exception("User RoleId was not persisted in repository.");
+            });
+
+            // 20. Selecting Admin role with RoleId alone successfully assigns ADMIN role
+            RunTest("Selecting Admin role with RoleId alone successfully assigns ADMIN role", () =>
+            {
+                var tenantId = Guid.NewGuid();
+                var tenantContext = new MockTenantContext { TenantId = tenantId };
+                var userRepo = new InMemoryUserRepository();
+                var iamService = new IamService(userRepo, tenantContext, passwordHasher);
+
+                var oldStamp = Guid.NewGuid().ToString("N");
+                var iamUser = new User
+                {
+                    Username = "OpsAdminUser2",
+                    Email = "opsadmin2@iam.com",
+                    TenantId = tenantId,
+                    AccountType = AccountType.IAM,
+                    Status = UserStatus.Active,
+                    SecurityStamp = oldStamp
+                };
+                userRepo.AddAsync(iamUser).GetAwaiter().GetResult();
+
+                var payload = new AssignIamUserRoleDTO
+                {
+                    RoleId = 1,
+                    RoleCode = null
+                };
+
+                var result = iamService.AssignRoleAsync(iamUser.Id, payload, callerUserId: 999).GetAwaiter().GetResult();
+
+                if (result == null) throw new Exception("AssignRoleAsync returned null.");
+                if (result.RoleId != 1) throw new Exception($"Expected RoleId 1, got {result.RoleId}");
+                if (result.RoleCode != "ADMIN") throw new Exception($"Expected RoleCode ADMIN, got {result.RoleCode}");
+
+                var userAfter = userRepo.GetByIdAsync(iamUser.Id).GetAwaiter().GetResult();
+                if (userAfter!.SecurityStamp == oldStamp) throw new Exception("SecurityStamp was not rotated on role assignment.");
+                if (userAfter.RoleId != 1) throw new Exception("User RoleId was not persisted in repository.");
             });
 
             Console.WriteLine("=================================================");

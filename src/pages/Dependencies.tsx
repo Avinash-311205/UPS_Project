@@ -240,22 +240,22 @@ export default function DependenciesPage({ user, onNavigate }: DependenciesPageP
         </div>
 
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          <div style={{ display: 'inline-flex', border: '1px solid var(--ed-border)' }}>
+          <div style={{ display: 'inline-flex', border: '1px solid var(--ed-border)', borderRadius: '8px', overflow: 'hidden' }}>
             <button
               type="button"
               className={`ed-button ed-button-sm ${viewMode === 'graph' ? 'ed-button-primary' : ''}`}
-              style={{ border: 'none' }}
+              style={{ border: 'none', borderRadius: 0 }}
               onClick={() => setViewMode('graph')}
             >
-              [ HERO GRAPH ]
+              Visual Graph
             </button>
             <button
               type="button"
               className={`ed-button ed-button-sm ${viewMode === 'table' ? 'ed-button-primary' : ''}`}
-              style={{ border: 'none' }}
+              style={{ border: 'none', borderRadius: 0 }}
               onClick={() => setViewMode('table')}
             >
-              [ TABULAR VIEW ]
+              Tabular View
             </button>
           </div>
 
@@ -267,14 +267,15 @@ export default function DependenciesPage({ user, onNavigate }: DependenciesPageP
               disabled={activeSystems.length < 2}
               title={activeSystems.length < 2 ? 'At least 2 active systems required' : undefined}
             >
-              [ + MAP DEPENDENCY ]
+              + Map Dependency
             </button>
           ) : (
             <div
               style={{
                 padding: '6px 12px',
+                borderRadius: '8px',
                 border: '1px solid var(--ed-border)',
-                background: 'var(--ed-surface)',
+                background: 'var(--ed-bg-surface)',
                 fontFamily: 'var(--ed-font-mono)',
                 fontSize: '11px',
                 color: 'var(--ed-text-muted)',
@@ -282,7 +283,7 @@ export default function DependenciesPage({ user, onNavigate }: DependenciesPageP
                 alignItems: 'center',
               }}
             >
-              [ READ-ONLY OPERATIONAL ACCESS ]
+              Read-Only Operational Access
             </div>
           )}
         </div>
@@ -392,7 +393,7 @@ export default function DependenciesPage({ user, onNavigate }: DependenciesPageP
                   width="100%"
                   height="400"
                   viewBox="0 0 680 400"
-                  style={{ background: 'radial-gradient(circle, rgba(237,231,220,0.02) 1px, transparent 1px)', backgroundSize: '24px 24px' }}
+                  style={{ background: '#FFFFFF radial-gradient(circle, #E5E5E5 1.2px, transparent 1.2px)', backgroundSize: '24px 24px' }}
                 >
                   <defs>
                     <marker
@@ -404,7 +405,7 @@ export default function DependenciesPage({ user, onNavigate }: DependenciesPageP
                       markerHeight="6"
                       orient="auto-start-reverse"
                     >
-                      <path d="M 0 0 L 10 5 L 0 10 z" fill="#E8913C" />
+                      <path d="M 0 0 L 10 5 L 0 10 z" fill="#DC2626" />
                     </marker>
                     <marker
                       id="arrow-optional"
@@ -415,7 +416,7 @@ export default function DependenciesPage({ user, onNavigate }: DependenciesPageP
                       markerHeight="6"
                       orient="auto-start-reverse"
                     >
-                      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2E6B72" />
+                      <path d="M 0 0 L 10 5 L 0 10 z" fill="#047857" />
                     </marker>
                   </defs>
 
@@ -426,7 +427,7 @@ export default function DependenciesPage({ user, onNavigate }: DependenciesPageP
                     if (!src || !dst) return null
                     const isSelected = selectedDepId === dep.id
                     const isMandatory = dep.dependencyType === DependencyType.Mandatory
-                    const strokeColor = isSelected ? '#FFFFFF' : isMandatory ? '#E8913C' : '#2E6B72'
+                    const strokeColor = isSelected ? '#000000' : isMandatory ? '#DC2626' : '#047857'
                     const strokeWidth = isSelected ? 2.5 : 1.5
 
                     // Calculate curve control point
@@ -442,7 +443,7 @@ export default function DependenciesPage({ user, onNavigate }: DependenciesPageP
                           strokeWidth={strokeWidth}
                           strokeDasharray={isMandatory ? 'none' : '4 3'}
                           markerEnd={isMandatory ? 'url(#arrow-mandatory)' : 'url(#arrow-optional)'}
-                          opacity={isSelected ? 1 : 0.75}
+                          opacity={isSelected ? 1 : 0.8}
                         />
                       </g>
                     )
@@ -464,15 +465,15 @@ export default function DependenciesPage({ user, onNavigate }: DependenciesPageP
                           cx={n.x}
                           cy={n.y}
                           r={isSelected ? 10 : 7}
-                          fill={isSelected ? 'var(--ed-amber)' : 'var(--ed-bg-elevated)'}
-                          stroke={isSelected ? '#FFFFFF' : 'var(--ed-border-strong)'}
-                          strokeWidth={isSelected ? 2 : 1}
+                          fill={isSelected ? '#FFD400' : '#FFFFFF'}
+                          stroke="#000000"
+                          strokeWidth={isSelected ? 2.5 : 1.5}
                         />
                         <text
                           x={n.x}
                           y={n.y - 14}
                           textAnchor="middle"
-                          fill={isSelected ? 'var(--ed-amber)' : 'var(--ed-text-primary)'}
+                          fill={isSelected ? '#000000' : 'var(--ed-text-primary)'}
                           fontSize="10"
                           fontFamily="var(--ed-font-mono)"
                           fontWeight="700"
@@ -523,8 +524,8 @@ export default function DependenciesPage({ user, onNavigate }: DependenciesPageP
                     <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--ed-amber)' }}>
                       {selectedDep.dependencySystem?.name || selectedDep.dependencySystemId}
                     </div>
-                    <div style={{ margin: '8px 0', textAlign: 'center', color: 'var(--ed-text-muted)', fontSize: '12px' }}>
-                      ───[ DIRECTED CASUAL VECTOR ]───▶
+                    <div style={{ margin: '8px 0', textAlign: 'center', color: 'var(--ed-indigo-text)', fontSize: '12px' }}>
+                      ─── Directed Dependency Vector ───▶
                     </div>
                     <div style={{ fontSize: '10px', color: 'var(--ed-text-muted)', marginBottom: '4px' }}>DOWNSTREAM RELIANT (DESTINATION)</div>
                     <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--ed-text-primary)' }}>
@@ -556,7 +557,7 @@ export default function DependenciesPage({ user, onNavigate }: DependenciesPageP
                     onClick={() => onNavigate('ImpactAnalysis', selectedDep.dependencySystemId)}
                     style={{ width: '100%' }}
                   >
-                    [ SIMULATE PROVIDER OUTAGE → ]
+                    Simulate Provider Outage →
                   </button>
 
                   {canManage && (
@@ -566,14 +567,14 @@ export default function DependenciesPage({ user, onNavigate }: DependenciesPageP
                         className="ed-button"
                         onClick={() => handleOpenEdit(selectedDep)}
                       >
-                        [ EDIT EDGE ]
+                        Edit Edge
                       </button>
                       <button
                         type="button"
                         className="ed-button ed-button-danger"
                         onClick={() => setDeletingId(selectedDep.id)}
                       >
-                        [ DELETE ]
+                        Delete
                       </button>
                     </div>
                   )}
@@ -609,7 +610,7 @@ export default function DependenciesPage({ user, onNavigate }: DependenciesPageP
                   onClick={() => onNavigate('ImpactAnalysis', selectedSystem.id)}
                   style={{ width: '100%' }}
                 >
-                  [ SIMULATE BLAST RADIUS → ]
+                  Simulate Blast Radius →
                 </button>
               </>
             ) : (
@@ -675,7 +676,7 @@ export default function DependenciesPage({ user, onNavigate }: DependenciesPageP
                         onClick={() => onNavigate('ImpactAnalysis', dep.dependencySystemId)}
                         title="Simulate blast radius"
                       >
-                        [ BLAST RADIUS → ]
+                        Blast Radius →
                       </button>
                       {canManage && (
                         <>
@@ -684,14 +685,14 @@ export default function DependenciesPage({ user, onNavigate }: DependenciesPageP
                             className="ed-button ed-button-sm"
                             onClick={() => handleOpenEdit(dep)}
                           >
-                            [ EDIT ]
+                            Edit
                           </button>
                           <button
                             type="button"
                             className="ed-button ed-button-sm ed-button-danger"
                             onClick={() => setDeletingId(dep.id)}
                           >
-                            [ DELETE ]
+                            Delete
                           </button>
                         </>
                       )}
@@ -707,7 +708,7 @@ export default function DependenciesPage({ user, onNavigate }: DependenciesPageP
       {/* Map Dependency Modal */}
       <Modal
         isOpen={isAddOpen}
-        title="MAP DEPENDENCY RELATIONSHIP"
+        title="Map Dependency Relationship"
         onClose={() => setIsAddOpen(false)}
         footer={
           <>
@@ -716,7 +717,7 @@ export default function DependenciesPage({ user, onNavigate }: DependenciesPageP
               className="ed-button"
               onClick={() => setIsAddOpen(false)}
             >
-              [ CANCEL ]
+              Cancel
             </button>
             <button
               type="button"
@@ -724,7 +725,7 @@ export default function DependenciesPage({ user, onNavigate }: DependenciesPageP
               disabled={submitting}
               onClick={handleAddSubmit}
             >
-              {submitting ? 'COMMITTING...' : '[ MAP DEPENDENCY EDGE ]'}
+              {submitting ? 'Mapping...' : 'Map Dependency Edge'}
             </button>
           </>
         }
@@ -786,7 +787,7 @@ export default function DependenciesPage({ user, onNavigate }: DependenciesPageP
       {/* Edit Dependency Modal */}
       <Modal
         isOpen={Boolean(editingDep)}
-        title="MODIFY DEPENDENCY CLASSIFICATION"
+        title="Modify Dependency Classification"
         onClose={() => setEditingDep(null)}
         footer={
           <>
@@ -795,7 +796,7 @@ export default function DependenciesPage({ user, onNavigate }: DependenciesPageP
               className="ed-button"
               onClick={() => setEditingDep(null)}
             >
-              [ CANCEL ]
+              Cancel
             </button>
             <button
               type="button"
@@ -803,13 +804,13 @@ export default function DependenciesPage({ user, onNavigate }: DependenciesPageP
               disabled={submitting}
               onClick={handleEditSubmit}
             >
-              {submitting ? 'SAVING...' : '[ SAVE CLASSIFICATION ]'}
+              {submitting ? 'Saving...' : 'Save Classification'}
             </button>
           </>
         }
       >
         <form onSubmit={handleEditSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          {formError && <div className="cc-form-error">[VALIDATION ERROR] {formError}</div>}
+          {formError && <div className="cc-form-error">{formError}</div>}
 
           <div style={{ fontFamily: 'var(--ed-font-mono)', fontSize: '11px', color: 'var(--ed-text-secondary)', lineHeight: 1.6 }}>
             <div>RELIANT: <strong>{editingDep?.dependentSystem?.name}</strong></div>
@@ -833,7 +834,7 @@ export default function DependenciesPage({ user, onNavigate }: DependenciesPageP
       {/* Delete Confirmation Modal */}
       <Modal
         isOpen={Boolean(deletingId)}
-        title="REMOVE DEPENDENCY RELATIONSHIP"
+        title="Remove Dependency Relationship"
         onClose={() => setDeletingId(null)}
         footer={
           <>
@@ -842,7 +843,7 @@ export default function DependenciesPage({ user, onNavigate }: DependenciesPageP
               className="ed-button"
               onClick={() => setDeletingId(null)}
             >
-              [ CANCEL ]
+              Cancel
             </button>
             <button
               type="button"
@@ -850,7 +851,7 @@ export default function DependenciesPage({ user, onNavigate }: DependenciesPageP
               disabled={submitting}
               onClick={handleDeleteConfirm}
             >
-              {submitting ? 'REMOVING...' : '[ CONFIRM REMOVAL ]'}
+              {submitting ? 'Removing...' : 'Confirm Removal'}
             </button>
           </>
         }

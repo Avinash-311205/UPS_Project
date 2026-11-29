@@ -4,11 +4,14 @@ using Backend.Infrastructure.Persistence;
 using Backend.Modules.IAM.Interfaces;
 using Backend.Modules.IAM.Services;
 using Backend.Modules.IAM.Tests;
+using Backend.Modules.Identity.Authorization;
+using Backend.Modules.Identity.Constants;
 using Backend.Modules.Identity.Enums;
 using Backend.Modules.Identity.Interfaces;
 using Backend.Modules.Identity.Models;
 using Backend.Modules.Identity.Repositories;
 using Backend.Modules.Identity.Services;
+using Backend.Modules.Identity.Tests;
 using Backend.Modules.Tenants.Interfaces;
 using Backend.Modules.Tenants.Repositories;
 using Backend.Modules.Tenants.Services;
@@ -36,6 +39,7 @@ using Backend.Modules.Incidents.Repositories;
 using Backend.Modules.Incidents.Services;
 using Backend.Modules.Incidents.Tests;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -71,7 +75,9 @@ namespace Backend
                 var impactExit = ImpactAnalysisTests.RunAllTests();
                 var incidentExit = IncidentTests.RunAllTests();
                 var iamExit = IamManagementTests.RunAllTests();
-                var exitCode = (tenantExit == 0 && systemsExit == 0 && depExit == 0 && graphExit == 0 && opsExit == 0 && impactExit == 0 && incidentExit == 0 && iamExit == 0) ? 0 : 1;
+                var rbacExit = RbacEngineTests.RunAllTests();
+                var policyExit = ControllerPolicyTests.RunAllTests();
+                var exitCode = (tenantExit == 0 && systemsExit == 0 && depExit == 0 && graphExit == 0 && opsExit == 0 && impactExit == 0 && incidentExit == 0 && iamExit == 0 && rbacExit == 0 && policyExit == 0) ? 0 : 1;
                 Environment.Exit(exitCode);
                 return;
             }
@@ -126,6 +132,9 @@ namespace Backend
             // IAM module services
             builder.Services.AddScoped<IIamService, IamService>();
 
+            // RBAC Authorization Handler
+            builder.Services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
+
             // JWT Bearer Authentication
             var jwtKey = builder.Configuration["Jwt:Key"]
                 ?? throw new InvalidOperationException("JWT Key is not configured.");
@@ -174,7 +183,7 @@ namespace Backend
                         }
 
                         var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
-                        var user = await db.Users.IgnoreQueryFilters().FirstOrDefaultAsync(u => u.Id == userId);
+                        var user = await db.Users.IgnoreQueryFilters().Include(u => u.Role).FirstOrDefaultAsync(u => u.Id == userId);
                         if (user == null)
                         {
                             context.Fail("User does not exist.");
@@ -225,17 +234,63 @@ namespace Backend
                             context.Fail("Role claim mismatch.");
                             return;
                         }
+
+                        // Establish trusted operational role authorization state on HttpContext.Items.
+                        // Operational authorization relies on these database-verified values, never client-supplied JWT claims.
+                        var roleCode = user.Role != null ? user.Role.NormalizedName : RoleCodes.Unassigned;
+                        context.HttpContext.Items["TrustedAccountType"] = user.AccountType;
+                        context.HttpContext.Items["TrustedRoleId"] = user.RoleId;
+                        context.HttpContext.Items["TrustedRoleCode"] = roleCode;
                     }
                 };
             });
 
             builder.Services.AddAuthorization(options =>
             {
+                // RootOnly policy for tenant root administration & IAM management
                 options.AddPolicy("RootOnly", policy =>
                 {
                     policy.RequireAuthenticatedUser();
                     policy.RequireRole("Root");
                 });
+
+                // Helper to register permission-based authorization policies
+                void AddPermissionPolicy(string policyName, string permission)
+                {
+                    options.AddPolicy(policyName, policy =>
+                    {
+                        policy.RequireAuthenticatedUser();
+                        policy.AddRequirements(new PermissionRequirement(permission));
+                    });
+                }
+
+                // Systems module policies
+                AddPermissionPolicy("CanViewSystems", Permissions.Systems.View);
+                AddPermissionPolicy("CanManageSystems", Permissions.Systems.Manage);
+
+                // Dependencies module policies
+                AddPermissionPolicy("CanViewDependencies", Permissions.Dependencies.View);
+                AddPermissionPolicy("CanManageDependencies", Permissions.Dependencies.Manage);
+
+                // Business Operations module policies
+                AddPermissionPolicy("CanViewOperations", Permissions.Operations.View);
+                AddPermissionPolicy("CanManageOperations", Permissions.Operations.Manage);
+
+                // Incident Management module policies
+                AddPermissionPolicy("CanViewIncidents", Permissions.Incidents.View);
+                AddPermissionPolicy("CanReportIncidents", Permissions.Incidents.Report);
+                AddPermissionPolicy("CanManageIncidents", Permissions.Incidents.Manage);
+                AddPermissionPolicy("CanRespondIncidents", Permissions.Incidents.Respond);
+                AddPermissionPolicy("CanAddIncidentNotes", Permissions.Incidents.AddNote);
+
+                // Impact Analysis module policies
+                AddPermissionPolicy("CanViewImpactAnalysis", Permissions.ImpactAnalysis.View);
+
+                // Graph Engine module policies
+                AddPermissionPolicy("CanViewGraph", Permissions.Graph.View);
+
+                // IAM Workforce Management policies
+                AddPermissionPolicy("CanManageIam", Permissions.Iam.Manage);
             });
             builder.Services.AddControllers();
 

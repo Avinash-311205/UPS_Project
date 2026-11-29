@@ -10,5 +10,7 @@ namespace Backend.Modules.Incidents.DTOs
 
         [MaxLength(2000, ErrorMessage = "Resolution notes cannot exceed 2000 characters.")]
         public string? ResolutionNotes { get; set; }
+
+        public int? ExpectedVersion { get; set; }
     }
 }

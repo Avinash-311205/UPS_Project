@@ -1,21 +1,17 @@
 /* ==========================================================================
-   RESILIENCEX — AUTHENTICATION & LOGIN (DARK CINEMATIC EDITORIAL)
-   Palette:
-     Background:       #0A0C0E
-     Card:             #12161A
-     Borders:          rgba(237, 231, 220, 0.13)
-     Primary Text:     #EDE7DC
-     Secondary Text:   #9EA5A8
-     Amber Accent:     #E8913C
+   RESILIENCEX — HIGH-CONTRAST AUTHENTICATION & LOGIN SCREEN
+   Enterprise Logistics Theme: Pure White (#FFFFFF), Signal Yellow (#FFD400), Pitch Black (#000000)
    ========================================================================== */
 
 :root {
-  --auth-bg: #0A0C0E;
-  --auth-card-bg: #12161A;
-  --auth-border: rgba(237, 231, 220, 0.13);
-  --auth-border-strong: rgba(237, 231, 220, 0.28);
-  --auth-text-primary: #EDE7DC;
-  --auth-text-muted: #6C7378;
+  --auth-bg: #FFFFFF;
+  --auth-card-bg: #FFFFFF;
+  --auth-border: #E5E5E5;
+  --auth-border-strong: #000000;
+  --auth-signal: #FFD400;
+  --auth-signal-hover: #F0C400;
+  --auth-text-primary: #111111;
+  --auth-text-muted: #888888;
 }
 
 .auth-screen {
@@ -25,42 +21,43 @@
   align-items: center;
   justify-content: center;
   background-color: var(--auth-bg);
+  background-image: radial-gradient(#D4D4D4 1.2px, transparent 1.2px);
+  background-size: 24px 24px;
   padding: 40px 20px;
   position: relative;
-  font-family: var(--cc-font-sans, 'Sora', sans-serif);
+  font-family: var(--font-sans, 'Inter', sans-serif);
   color: var(--auth-text-primary);
 }
 
 .auth-wordmark {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin-bottom: 32px;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
   text-decoration: none;
 }
 
 .auth-brand-title {
-  font-family: var(--cc-font-display, 'Syne', sans-serif);
+  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
   font-weight: 800;
-  font-size: 22px;
-  letter-spacing: -0.02em;
-  color: #EDE7DC;
-  text-transform: uppercase;
+  font-size: 24px;
+  letter-spacing: -0.03em;
+  color: #000000;
 }
 
 .auth-brand-dot {
-  color: #E8913C;
-  font-size: 26px;
+  color: var(--auth-signal);
+  font-size: 28px;
   line-height: 0;
-  margin-left: 2px;
+  margin-left: 1px;
 }
 
 .auth-brand-sub {
-  font-family: var(--cc-font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 10px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #6C7378;
+  color: #888888;
   font-weight: 600;
 }
 
@@ -69,39 +66,45 @@
   max-width: 440px;
   background: var(--auth-card-bg);
   border: 1px solid var(--auth-border);
-  padding: 40px 36px;
-  border-radius: 0 !important;
-  box-shadow: none !important;
+  border-top: 4px solid var(--auth-signal);
+  border-radius: 8px;
+  padding: 36px 32px;
+  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.08);
 }
 
 .auth-mode-switch {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  margin-bottom: 28px;
-  border: 1px solid var(--auth-border);
-  background: #0E1216;
-  border-radius: 0 !important;
-  gap: 1px;
+  margin-bottom: 24px;
+  padding: 4px;
+  background: #F7F7F7;
+  border: 1px solid #E5E5E5;
+  border-radius: 9999px;
+  gap: 4px;
 }
 
 .auth-mode-tab {
-  padding: 10px 0;
-  font-family: var(--cc-font-mono, 'JetBrains Mono', monospace);
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  padding: 8px 0;
+  font-family: var(--font-sans, 'Inter', sans-serif);
+  font-size: 13px;
+  font-weight: 600;
   border: none;
   background: transparent;
-  color: #6C7378;
+  color: #555555;
   cursor: pointer;
-  transition: all 0.14s ease;
-  border-radius: 0 !important;
+  transition: all 0.2s ease;
+  border-radius: 9999px;
+}
+
+.auth-mode-tab:hover {
+  color: #000000;
 }
 
 .auth-mode-tab.active {
-  background: #1B2127;
-  color: #E8913C;
+  background: var(--auth-signal);
+  color: #000000;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  font-weight: 700;
 }
 
 .login-heading {
@@ -109,43 +112,49 @@
 }
 
 .login-heading h1 {
-  font-family: var(--cc-font-display, 'Syne', sans-serif);
+  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
   font-size: 22px;
   font-weight: 800;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
-  color: #EDE7DC;
+  letter-spacing: -0.025em;
+  color: #000000;
   margin: 0 0 6px 0;
 }
 
 .login-heading p {
   font-size: 13px;
-  color: #9EA5A8;
+  color: #666666;
   margin: 0;
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
 .google-signin {
   margin-bottom: 20px;
 }
 
+/* ==========================================================================
+   "GOOGLE SIGN-IN" BUTTON
+   ========================================================================== */
 .google-button {
   width: 100%;
-  padding: 11px 14px;
+  padding: 10px 14px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  background: #0E1216;
-  border: 1px solid var(--auth-border);
-  color: #EDE7DC;
-  font-family: var(--cc-font-mono, 'JetBrains Mono', monospace);
-  font-size: 11px;
+  background: #FFFFFF;
+  border: 1px solid #000000;
+  color: #000000;
+  font-family: var(--font-sans, 'Inter', sans-serif);
+  font-size: 13px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  border-radius: 0 !important;
+  border-radius: 6px;
   cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.google-button:hover:not(:disabled) {
+  background: #F7F7F7;
+  border-color: #000000;
 }
 
 .google-button:disabled {
@@ -156,9 +165,9 @@
 .google-setup-hint {
   display: block;
   margin-top: 6px;
-  font-family: var(--cc-font-mono, 'JetBrains Mono', monospace);
-  font-size: 10px;
-  color: #6C7378;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 10.5px;
+  color: #777777;
   text-align: center;
 }
 
@@ -166,11 +175,9 @@
   display: flex;
   align-items: center;
   margin: 20px 0;
-  font-family: var(--cc-font-mono, 'JetBrains Mono', monospace);
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: #6C7378;
+  font-family: var(--font-sans, 'Inter', sans-serif);
+  font-size: 11.5px;
+  color: #777777;
 }
 
 .auth-divider::before,
@@ -178,7 +185,7 @@
   content: '';
   flex: 1;
   height: 1px;
-  background: var(--auth-border);
+  background: #E5E5E5;
 }
 
 .auth-divider span {
@@ -188,36 +195,38 @@
 .login-form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .login-form label {
-  font-family: var(--cc-font-mono, 'JetBrains Mono', monospace);
-  font-size: 10px;
+  font-family: var(--font-sans, 'Inter', sans-serif);
+  font-size: 11.5px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: #9EA5A8;
+  color: #111111;
   display: block;
-  margin-bottom: 4px;
+  margin-bottom: 5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .login-form input {
   width: 100%;
-  padding: 10px 12px;
-  background: #0E1216;
-  border: 1px solid var(--auth-border);
-  color: #EDE7DC;
-  font-family: var(--cc-font-sans, 'Sora', sans-serif);
-  font-size: 13px;
-  border-radius: 0 !important;
+  padding: 11px 14px;
+  background: #FFFFFF;
+  border: 1px solid #D4D4D4;
+  color: #111111;
+  font-family: var(--font-sans, 'Inter', sans-serif);
+  font-size: 13.5px;
+  border-radius: 6px;
   outline: none;
-  transition: border-color 0.14s ease;
+  transition: all 0.18s ease;
   box-sizing: border-box;
 }
 
 .login-form input:focus {
-  border-color: #E8913C;
+  border-color: #000000;
+  box-shadow: 0 0 0 2px rgba(255, 212, 0, 0.4);
+  background: #FFFFFF;
 }
 
 .password-label-row {
@@ -229,90 +238,110 @@
 .password-toggle-inline {
   background: transparent;
   border: none;
-  color: #E8913C;
-  font-family: var(--cc-font-mono, 'JetBrains Mono', monospace);
-  font-size: 10px;
+  color: #000000;
+  font-family: var(--font-sans, 'Inter', sans-serif);
+  font-size: 11.5px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   cursor: pointer;
   padding: 0;
+  transition: opacity 0.15s;
+}
+
+.password-toggle-inline:hover {
+  opacity: 0.7;
 }
 
 .auth-success {
-  padding: 10px 14px;
-  background: rgba(46, 107, 114, 0.15);
-  border: 1px solid rgba(46, 107, 114, 0.4);
-  color: #53B7C2;
-  font-family: var(--cc-font-mono, 'JetBrains Mono', monospace);
-  font-size: 11px;
+  padding: 12px 14px;
+  background: #E6F4EA;
+  border: 1px solid #A7F3D0;
+  border-radius: 6px;
+  color: #047857;
+  font-family: var(--font-sans, 'Inter', sans-serif);
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 .auth-error {
-  padding: 10px 14px;
-  background: rgba(220, 38, 38, 0.15);
-  border: 1px solid rgba(220, 38, 38, 0.4);
-  color: #F87171;
-  font-family: var(--cc-font-mono, 'JetBrains Mono', monospace);
-  font-size: 11px;
+  padding: 12px 14px;
+  background: #FEE2E2;
+  border: 1px solid #FCA5A5;
+  border-radius: 6px;
+  color: #DC2626;
+  font-family: var(--font-sans, 'Inter', sans-serif);
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
+/* ==========================================================================
+   "LOGIN / REGISTER SUBMIT" BUTTON
+   ========================================================================== */
 .auth-submit {
   width: 100%;
   padding: 12px;
   margin-top: 8px;
-  background: #EDE7DC;
-  color: #0A0C0E;
-  border: 1px solid #EDE7DC;
-  font-family: var(--cc-font-sans, 'Sora', sans-serif);
-  font-size: 11px;
+  background: var(--auth-signal);
+  color: #000000;
+  border: 1px solid var(--auth-signal);
+  font-family: var(--font-sans, 'Inter', sans-serif);
+  font-size: 13.5px;
   font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   cursor: pointer;
-  border-radius: 0 !important;
-  transition: all 0.14s ease;
+  border-radius: 6px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  transition: all 0.18s ease;
 }
 
 .auth-submit:hover:not(:disabled) {
-  background: #FFFFFF;
-  border-color: #FFFFFF;
+  background: var(--auth-signal-hover);
+  border-color: var(--auth-signal-hover);
+  color: #000000;
+  box-shadow: 0 4px 12px rgba(255, 212, 0, 0.35);
+}
+
+.auth-submit:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 .auth-submit:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+  transform: none;
 }
 
 .auth-footer {
   margin-top: 24px;
   text-align: center;
-  font-size: 12px;
-  color: #6C7378;
+  font-size: 13px;
+  color: #666666;
 }
 
 .auth-footer-link {
   background: transparent;
   border: none;
-  color: #E8913C;
-  font-family: var(--cc-font-sans, 'Sora', sans-serif);
+  color: #000000;
+  font-family: var(--font-sans, 'Inter', sans-serif);
   font-weight: 700;
-  font-size: 12px;
+  font-size: 13px;
   cursor: pointer;
   padding: 0;
   margin-left: 4px;
+}
+
+.auth-footer-link:hover {
   text-decoration: underline;
 }
 
 .auth-caption {
-  margin-top: 32px;
-  font-family: var(--cc-font-mono, 'JetBrains Mono', monospace);
-  font-size: 10px;
-  letter-spacing: 0.1em;
+  margin-top: 28px;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #6C7378;
+  color: #777777;
 }
 
 .auth-caption span {
-  color: #E8913C;
+  color: #000000;
+  font-weight: 700;
 }

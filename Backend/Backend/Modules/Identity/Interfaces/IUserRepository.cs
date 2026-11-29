@@ -17,5 +17,9 @@ namespace Backend.Modules.Identity.Interfaces
         Task<User> AddAsync(User user, CancellationToken cancellationToken = default);
 
         Task<User> UpdateAsync(User user, CancellationToken cancellationToken = default);
+
+        Task<IEnumerable<Role>> GetRolesAsync(CancellationToken cancellationToken = default);
+
+        Task<Role?> GetRoleByIdOrCodeAsync(int? roleId, string? roleCode, CancellationToken cancellationToken = default);
     }
 }

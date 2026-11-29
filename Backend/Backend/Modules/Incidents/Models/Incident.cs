@@ -38,5 +38,10 @@ namespace Backend.Modules.Incidents.Models
         public DateTime? UpdatedAt { get; set; }
 
         public DateTime? ResolvedAt { get; set; }
+
+        [ConcurrencyCheck]
+        public int ConcurrencyVersion { get; set; } = 1;
+
+        public ICollection<IncidentAuditLog> AuditLogs { get; set; } = new List<IncidentAuditLog>();
     }
 }

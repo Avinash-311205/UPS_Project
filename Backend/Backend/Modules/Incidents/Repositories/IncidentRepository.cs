@@ -59,18 +59,36 @@ namespace Backend.Modules.Incidents.Repositories
                 .FirstOrDefaultAsync(i => i.Id == id, cancellationToken);
         }
 
-        public async Task<Incident> AddAsync(Incident incident, CancellationToken cancellationToken = default)
+        public async Task<Incident> AddAsync(Incident incident, IncidentAuditLog? auditLog = null, CancellationToken cancellationToken = default)
         {
             await _context.Incidents.AddAsync(incident, cancellationToken);
+            if (auditLog != null)
+            {
+                await _context.IncidentAuditLogs.AddAsync(auditLog, cancellationToken);
+            }
             await _context.SaveChangesAsync(cancellationToken);
             return incident;
         }
 
-        public async Task<Incident> UpdateAsync(Incident incident, CancellationToken cancellationToken = default)
+        public async Task<Incident> UpdateAsync(Incident incident, IncidentAuditLog? auditLog = null, CancellationToken cancellationToken = default)
         {
             _context.Incidents.Update(incident);
+            if (auditLog != null)
+            {
+                await _context.IncidentAuditLogs.AddAsync(auditLog, cancellationToken);
+            }
             await _context.SaveChangesAsync(cancellationToken);
             return incident;
+        }
+
+        public async Task<IEnumerable<IncidentAuditLog>> GetAuditLogsAsync(Guid incidentId, CancellationToken cancellationToken = default)
+        {
+            return await _context.IncidentAuditLogs
+                .AsNoTracking()
+                .Include(a => a.ActorUser)
+                .Where(a => a.IncidentId == incidentId)
+                .OrderByDescending(a => a.TimestampUtc)
+                .ToListAsync(cancellationToken);
         }
 
         public async Task DeleteAsync(Incident incident, CancellationToken cancellationToken = default)

@@ -1,5 +1,6 @@
 using Backend.Modules.IAM.DTOs;
 using Backend.Modules.IAM.Interfaces;
+using Backend.Modules.Identity.Constants;
 using Backend.Modules.Identity.Enums;
 using Backend.Modules.Identity.Interfaces;
 using Backend.Modules.Identity.Models;
@@ -34,17 +35,7 @@ namespace Backend.Modules.IAM.Services
             var currentTenantId = _tenantContext.TenantId!.Value;
             var users = await _userRepository.GetIamUsersByTenantAsync(currentTenantId, cancellationToken);
 
-            return users.Select(u => new IamUserResponseDTO
-            {
-                Id = u.Id,
-                Username = u.Username,
-                Email = u.Email,
-                TenantId = u.TenantId,
-                AccountType = u.AccountType,
-                Status = u.Status,
-                CreatedAt = u.CreatedAt,
-                UpdatedAt = u.UpdatedAt
-            });
+            return users.Select(MapToResponse);
         }
 
         public async Task<IamUserResponseDTO> CreateAsync(CreateIamUserDTO dto, CancellationToken cancellationToken = default)
@@ -70,7 +61,8 @@ namespace Backend.Modules.IAM.Services
                 TenantId = currentTenantId,
                 AccountType = AccountType.IAM,
                 Status = UserStatus.Active,
-                SecurityStamp = Guid.NewGuid().ToString(),
+                RoleId = null, // Initially unassigned
+                SecurityStamp = Guid.NewGuid().ToString("N"),
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -78,17 +70,7 @@ namespace Backend.Modules.IAM.Services
 
             await _userRepository.AddAsync(newUser, cancellationToken);
 
-            return new IamUserResponseDTO
-            {
-                Id = newUser.Id,
-                Username = newUser.Username,
-                Email = newUser.Email,
-                TenantId = newUser.TenantId,
-                AccountType = newUser.AccountType,
-                Status = newUser.Status,
-                CreatedAt = newUser.CreatedAt,
-                UpdatedAt = newUser.UpdatedAt
-            };
+            return MapToResponse(newUser);
         }
 
         public async Task<IamUserResponseDTO?> UpdateStatusAsync(
@@ -125,24 +107,88 @@ namespace Backend.Modules.IAM.Services
             // Invalidate existing sessions immediately when deactivating an account
             if (dto.Status == UserStatus.Inactive)
             {
-                user.SecurityStamp = Guid.NewGuid().ToString();
+                user.SecurityStamp = Guid.NewGuid().ToString("N");
             }
 
             user.UpdatedAt = DateTime.UtcNow;
 
             await _userRepository.UpdateAsync(user, cancellationToken);
 
-            return new IamUserResponseDTO
+            return MapToResponse(user);
+        }
+
+        public async Task<IamUserResponseDTO?> AssignRoleAsync(
+            int id,
+            AssignIamUserRoleDTO dto,
+            int callerUserId,
+            CancellationToken cancellationToken = default)
+        {
+            if (!_tenantContext.HasTenant)
             {
-                Id = user.Id,
-                Username = user.Username,
-                Email = user.Email,
-                TenantId = user.TenantId,
-                AccountType = user.AccountType,
-                Status = user.Status,
-                CreatedAt = user.CreatedAt,
-                UpdatedAt = user.UpdatedAt
-            };
+                throw new UnauthorizedAccessException("Tenant context is required.");
+            }
+
+            var currentTenantId = _tenantContext.TenantId!.Value;
+            var user = await _userRepository.GetByIdAndTenantAsync(id, currentTenantId, cancellationToken);
+
+            if (user == null)
+            {
+                return null;
+            }
+
+            if (user.Id == callerUserId)
+            {
+                throw new InvalidOperationException("Users cannot modify their own operational role.");
+            }
+
+            if (user.AccountType == AccountType.Root)
+            {
+                throw new InvalidOperationException("Operational roles cannot be assigned to a Root account.");
+            }
+
+            if (user.AccountType != AccountType.IAM)
+            {
+                throw new InvalidOperationException("Only IAM accounts can be assigned operational roles.");
+            }
+
+            // Unassign role when roleId is null/0 and roleCode is empty or UNASSIGNED
+            if ((!dto.RoleId.HasValue || dto.RoleId.Value <= 0) &&
+                (string.IsNullOrWhiteSpace(dto.RoleCode) || dto.RoleCode.Trim().Equals(RoleCodes.Unassigned, StringComparison.OrdinalIgnoreCase)))
+            {
+                user.RoleId = null;
+                user.Role = null;
+            }
+            else
+            {
+                var role = await _userRepository.GetRoleByIdOrCodeAsync(dto.RoleId, dto.RoleCode, cancellationToken);
+                if (role == null)
+                {
+                    throw new InvalidOperationException($"Operational role '{dto.RoleCode ?? dto.RoleId?.ToString()}' does not exist.");
+                }
+
+                user.RoleId = role.Id;
+                user.Role = role;
+            }
+
+            // Invalidate existing sessions immediately so subsequent requests must re-authenticate or be revalidated
+            user.SecurityStamp = Guid.NewGuid().ToString("N");
+            user.UpdatedAt = DateTime.UtcNow;
+
+            await _userRepository.UpdateAsync(user, cancellationToken);
+
+            return MapToResponse(user);
+        }
+
+        public async Task<IEnumerable<RoleResponseDTO>> GetAvailableRolesAsync(CancellationToken cancellationToken = default)
+        {
+            var roles = await _userRepository.GetRolesAsync(cancellationToken);
+            return roles.Select(r => new RoleResponseDTO
+            {
+                Id = r.Id,
+                Name = r.Name,
+                NormalizedName = r.NormalizedName,
+                Description = r.Description
+            });
         }
 
         public async Task<bool> ResetPasswordAsync(
@@ -169,12 +215,30 @@ namespace Backend.Modules.IAM.Services
             }
 
             user.PasswordHash = _passwordHasher.HashPassword(user, dto.NewPassword);
-            user.SecurityStamp = Guid.NewGuid().ToString(); // Invalidate existing sessions
+            user.SecurityStamp = Guid.NewGuid().ToString("N"); // Invalidate existing sessions
             user.UpdatedAt = DateTime.UtcNow;
 
             await _userRepository.UpdateAsync(user, cancellationToken);
 
             return true;
+        }
+
+        private static IamUserResponseDTO MapToResponse(User user)
+        {
+            return new IamUserResponseDTO
+            {
+                Id = user.Id,
+                Username = user.Username,
+                Email = user.Email,
+                TenantId = user.TenantId,
+                AccountType = user.AccountType,
+                Status = user.Status,
+                RoleId = user.RoleId,
+                RoleCode = user.Role?.NormalizedName,
+                RoleName = user.Role?.Name,
+                CreatedAt = user.CreatedAt,
+                UpdatedAt = user.UpdatedAt
+            };
         }
     }
 }

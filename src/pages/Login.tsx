@@ -40,6 +40,7 @@ export default function LoginPage({
   setSuccessMessage,
   onSubmit,
   onGoogleToken,
+  onBackToHome,
 }: {
   isRegister: boolean
   setIsRegister: (value: boolean) => void
@@ -58,6 +59,7 @@ export default function LoginPage({
   setSuccessMessage: (value: string) => void
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void
   onGoogleToken: (credential: string) => void
+  onBackToHome?: () => void
 }) {
   const googleButtonRef = useRef<HTMLDivElement>(null)
 
@@ -114,11 +116,58 @@ export default function LoginPage({
 
   return (
     <main className="auth-screen">
+      {onBackToHome && (
+        <div style={{ width: '100%', maxWidth: '440px', marginBottom: '14px', display: 'flex', justifyContent: 'flex-start' }}>
+          <button
+            type="button"
+            onClick={onBackToHome}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontSize: '12px',
+              fontWeight: 600,
+              color: '#555555',
+              background: 'transparent',
+              border: 'none',
+              cursor: 'pointer',
+              padding: '6px 0',
+              transition: 'color 0.2s ease',
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.color = '#000000')}
+            onMouseLeave={(e) => (e.currentTarget.style.color = '#555555')}
+          >
+            ← Back to ResilienceX Overview
+          </button>
+        </div>
+      )}
       <header className="auth-wordmark" aria-label="ResilienceX">
-        <span className="auth-brand-title">
-          ResilienceX<span className="auth-brand-dot">.</span>
-        </span>
-        <span className="auth-brand-sub">OPERATIONAL INTELLIGENCE</span>
+        <div
+          style={{
+            width: 36,
+            height: 36,
+            borderRadius: 5,
+            background: '#FFD400',
+            color: '#000000',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontWeight: 800,
+            fontSize: '16px',
+            fontFamily: 'Plus Jakarta Sans, sans-serif',
+            letterSpacing: '-0.04em',
+          }}
+        >
+          RX
+        </div>
+        <div style={{ lineHeight: 1.15 }}>
+          <div style={{ fontFamily: 'Plus Jakarta Sans, sans-serif', fontWeight: 800, fontSize: '22px', letterSpacing: '-0.02em', color: '#000000' }}>
+            RESILIENCE<span style={{ color: '#FFD400' }}>X</span>
+          </div>
+          <div style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '9px', fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#666666' }}>
+            Operational Resilience & Intelligence
+          </div>
+        </div>
       </header>
 
       <section className="login-card" aria-labelledby="auth-heading">

@@ -266,19 +266,18 @@ export default function IamManagementPage({ user, onNavigate, onLogout }: IamMan
         <div style={{ display: 'flex', gap: '16px', justifyContent: 'center', flexWrap: 'wrap' }}>
           <button
             type="button"
-            className="ed-action-link"
+            className="ed-button ed-button-primary"
             onClick={() => onNavigate('Overview')}
           >
-            [ RETURN TO COMMAND OVERVIEW ]
+            Return to Overview
           </button>
           <button
             type="button"
-            className="ed-action-link"
-            style={{ color: 'var(--ed-amber)', borderColor: 'rgba(232, 145, 60, 0.4)' }}
+            className="ed-button ed-button-danger"
             onClick={handleLogout}
             title="Terminate session and sign out"
           >
-            [ SIGN OUT ]
+            Sign Out
           </button>
         </div>
       </div>
@@ -300,8 +299,7 @@ export default function IamManagementPage({ user, onNavigate, onLogout }: IamMan
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
           <button
             type="button"
-            className="ed-action-link"
-            style={{ fontSize: '11px', letterSpacing: '0.1em' }}
+            className="ed-button ed-button-primary"
             onClick={() => {
               setCreateForm({ username: '', email: '', password: '' })
               setCreateError(null)
@@ -312,17 +310,11 @@ export default function IamManagementPage({ user, onNavigate, onLogout }: IamMan
           </button>
           <button
             type="button"
-            className="ed-action-link"
-            style={{
-              fontSize: '11px',
-              letterSpacing: '0.1em',
-              color: 'var(--ed-amber)',
-              borderColor: 'rgba(232, 145, 60, 0.4)',
-            }}
+            className="ed-button ed-button-sm ed-button-danger"
             onClick={handleLogout}
             title="Terminate session and sign out"
           >
-            [ SIGN OUT ]
+            Sign Out
           </button>
         </div>
       </div>
@@ -385,18 +377,11 @@ export default function IamManagementPage({ user, onNavigate, onLogout }: IamMan
           </div>
           <button
             type="button"
-            className="ed-btn ed-btn-ghost"
-            style={{
-              padding: '6px 14px',
-              fontSize: '10px',
-              letterSpacing: '0.1em',
-              color: 'var(--ed-text-secondary)',
-              borderColor: 'var(--ed-border)',
-            }}
+            className="ed-button ed-button-sm ed-button-secondary"
             onClick={handleLogout}
             title="Terminate session and sign out"
           >
-            [ SIGN OUT ]
+            Sign Out
           </button>
         </div>
       </div>
@@ -733,7 +718,7 @@ export default function IamManagementPage({ user, onNavigate, onLogout }: IamMan
               className="cc-button"
               onClick={() => setIsCreateOpen(false)}
             >
-              [ CANCEL ]
+              Cancel
             </button>
             <button
               type="button"
@@ -741,13 +726,13 @@ export default function IamManagementPage({ user, onNavigate, onLogout }: IamMan
               disabled={createSubmitting}
               onClick={handleCreateSubmit}
             >
-              {createSubmitting ? 'PROVISIONING...' : '[ PROVISION CREDENTIAL ]'}
+              {createSubmitting ? 'Provisioning...' : 'Provision Credential'}
             </button>
           </>
         }
       >
         <form onSubmit={handleCreateSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          {createError && <div className="cc-form-error">[VALIDATION ERROR] {createError}</div>}
+          {createError && <div className="cc-form-error">{createError}</div>}
 
           <div className="cc-form-group">
             <label className="cc-form-label">OPERATOR USERNAME *</label>
@@ -805,7 +790,7 @@ export default function IamManagementPage({ user, onNavigate, onLogout }: IamMan
               className="cc-button"
               onClick={() => setStatusTargetUser(null)}
             >
-              [ CANCEL ]
+              Cancel
             </button>
             <button
               type="button"
@@ -813,7 +798,7 @@ export default function IamManagementPage({ user, onNavigate, onLogout }: IamMan
               disabled={statusSubmitting}
               onClick={handleStatusToggle}
             >
-              {statusSubmitting ? 'UPDATING...' : statusTargetUser?.status === UserStatus.Active ? '[ CONFIRM DEACTIVATION ]' : '[ CONFIRM ACTIVATION ]'}
+              {statusSubmitting ? 'Updating...' : statusTargetUser?.status === UserStatus.Active ? 'Confirm Deactivation' : 'Confirm Activation'}
             </button>
           </>
         }
@@ -831,7 +816,7 @@ export default function IamManagementPage({ user, onNavigate, onLogout }: IamMan
       {/* Reset Password Modal */}
       <Modal
         isOpen={resetTargetUser !== null}
-        title={`RESET IAM CREDENTIAL: ${resetTargetUser?.username || ''}`}
+        title={`Reset IAM Credential: ${resetTargetUser?.username || ''}`}
         onClose={() => setResetTargetUser(null)}
         footer={
           <>
@@ -840,7 +825,7 @@ export default function IamManagementPage({ user, onNavigate, onLogout }: IamMan
               className="cc-button"
               onClick={() => setResetTargetUser(null)}
             >
-              [ CANCEL ]
+              Cancel
             </button>
             <button
               type="button"
@@ -848,13 +833,13 @@ export default function IamManagementPage({ user, onNavigate, onLogout }: IamMan
               disabled={resetSubmitting}
               onClick={handleResetPasswordSubmit}
             >
-              {resetSubmitting ? 'RESETTING...' : '[ COMMIT PASSWORD RESET ]'}
+              {resetSubmitting ? 'Resetting...' : 'Reset Password'}
             </button>
           </>
         }
       >
         <form onSubmit={handleResetPasswordSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          {resetError && <div className="cc-form-error">[RESET ERROR] {resetError}</div>}
+          {resetError && <div className="cc-form-error">{resetError}</div>}
 
           <div className="cc-form-group">
             <label className="cc-form-label">NEW ACCESS PASSWORD *</label>
@@ -877,7 +862,7 @@ export default function IamManagementPage({ user, onNavigate, onLogout }: IamMan
       {/* Assign Operational Role Modal */}
       <Modal
         isOpen={roleTargetUser !== null}
-        title={`ASSIGN OPERATIONAL ROLE: ${roleTargetUser?.username || ''}`}
+        title={`Assign Operational Role: ${roleTargetUser?.username || ''}`}
         onClose={() => setRoleTargetUser(null)}
         footer={
           <>
@@ -886,7 +871,7 @@ export default function IamManagementPage({ user, onNavigate, onLogout }: IamMan
               className="cc-button"
               onClick={() => setRoleTargetUser(null)}
             >
-              [ CANCEL ]
+              Cancel
             </button>
             <button
               type="button"
@@ -894,13 +879,13 @@ export default function IamManagementPage({ user, onNavigate, onLogout }: IamMan
               disabled={roleSubmitting}
               onClick={handleRoleSubmit}
             >
-              {roleSubmitting ? 'UPDATING ROLE...' : '[ COMMIT ROLE ASSIGNMENT ]'}
+              {roleSubmitting ? 'Updating Role...' : 'Assign Role'}
             </button>
           </>
         }
       >
         <form onSubmit={handleRoleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          {roleError && <div className="cc-form-error">[ROLE ASSIGNMENT ERROR] {roleError}</div>}
+          {roleError && <div className="cc-form-error">{roleError}</div>}
 
           <div
             style={{

@@ -28,6 +28,7 @@ namespace Backend.Controllers
         /// </summary>
         [HttpGet("{systemId:guid}")]
         [HttpGet("/api/logistics-systems/{systemId:guid}/impact-analysis")]
+        [Authorize(Policy = "CanViewImpactAnalysis")]
         [ProducesResponseType(typeof(ResponseDTO<ImpactAnalysisResponseDTO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ResponseDTO<ImpactAnalysisResponseDTO>), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ResponseDTO<ImpactAnalysisResponseDTO>), StatusCodes.Status404NotFound)]

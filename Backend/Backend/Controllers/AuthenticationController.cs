@@ -87,7 +87,10 @@ namespace Backend.Controllers
                 Email = result.Value.User.Email,
                 TenantId = result.Value.User.TenantId,
                 AccountType = result.Value.User.AccountType,
-                Status = result.Value.User.Status
+                Status = result.Value.User.Status,
+                RoleId = result.Value.User.RoleId,
+                RoleCode = result.Value.User.Role?.NormalizedName,
+                RoleName = result.Value.User.Role?.Name
             };
 
             return Ok(new ResponseDTO<LoginResponseDTO>
@@ -121,7 +124,10 @@ namespace Backend.Controllers
                 Email = result.Value.User.Email,
                 TenantId = result.Value.User.TenantId,
                 AccountType = result.Value.User.AccountType,
-                Status = result.Value.User.Status
+                Status = result.Value.User.Status,
+                RoleId = result.Value.User.RoleId,
+                RoleCode = result.Value.User.Role?.NormalizedName,
+                RoleName = result.Value.User.Role?.Name
             };
 
             return Ok(new ResponseDTO<LoginResponseDTO>

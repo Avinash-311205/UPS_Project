@@ -107,12 +107,12 @@ export default function ImpactAnalysisPage({
 
         <button
           type="button"
-          className="ed-action-link"
-          style={{ fontSize: '11px', letterSpacing: '0.1em' }}
+          className="ed-button ed-button-primary"
+          style={{ fontSize: '12px' }}
           disabled={!selectedSystemId || loading}
           onClick={() => triggerAnalysis()}
         >
-          {loading ? '[ TRAVERSING GRAPH... ]' : '[ EXECUTE IMPACT ANALYSIS ]'}
+          {loading ? 'Traversing Graph...' : 'Execute Impact Analysis'}
         </button>
       </div>
 
@@ -201,11 +201,11 @@ export default function ImpactAnalysisPage({
           action={
             <button
               type="button"
-              className="ed-action-link"
+              className="ed-button ed-button-primary"
               disabled={!selectedSystemId}
               onClick={() => triggerAnalysis()}
             >
-              [ RUN ANALYSIS ]
+              Run Analysis
             </button>
           }
         />
@@ -543,7 +543,7 @@ export default function ImpactAnalysisPage({
             className="cc-button cc-button-primary"
             onClick={() => setInspectingOp(null)}
           >
-            [ CLOSE INSPECTION ]
+            Close Inspection
           </button>
         }
       >

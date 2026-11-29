@@ -46,5 +46,13 @@ namespace Backend.Modules.Identity.Models
         /// Enforced by MySQL UNIQUE INDEX UX_Users_RootTenantId to guarantee one Root per Tenant.
         /// </summary>
         public Guid? RootTenantId { get; set; }
+
+        /// <summary>
+        /// Operational Role assigned to IAM workforce users.
+        /// NULL for Root accounts (authority derived from AccountType.Root) and unassigned IAM accounts.
+        /// </summary>
+        public int? RoleId { get; set; }
+
+        public Role? Role { get; set; }
     }
 }

@@ -21,15 +21,15 @@ export default function AppLayout({
 
   const visibleNavItems = useMemo(() => {
     const items = [
-      { page: 'Overview' as Page, index: '01', label: 'OVERVIEW' },
-      { page: 'Systems' as Page, index: '02', label: 'SYSTEMS' },
-      { page: 'Dependencies' as Page, index: '03', label: 'DEPENDENCIES' },
-      { page: 'Operations' as Page, index: '04', label: 'OPERATIONS' },
-      { page: 'Incidents' as Page, index: '05', label: 'INCIDENTS' },
-      { page: 'ImpactAnalysis' as Page, index: '06', label: 'IMPACT ANALYSIS' },
+      { page: 'Overview' as Page, index: '01', label: 'Overview' },
+      { page: 'Systems' as Page, index: '02', label: 'Systems' },
+      { page: 'Dependencies' as Page, index: '03', label: 'Dependencies' },
+      { page: 'Operations' as Page, index: '04', label: 'Operations' },
+      { page: 'Incidents' as Page, index: '05', label: 'Incidents' },
+      { page: 'ImpactAnalysis' as Page, index: '06', label: 'Impact Analysis' },
     ]
     if (user.accountType === 'Root') {
-      items.push({ page: 'IamManagement' as Page, index: '07', label: 'IAM' })
+      items.push({ page: 'IamManagement' as Page, index: '07', label: 'IAM Workforce' })
     }
     return items
   }, [user.accountType])
@@ -51,10 +51,32 @@ export default function AppLayout({
           onClick={() => handleSelectPage('Overview')}
           title="ResilienceX Operational Intelligence"
         >
-          <span className="ed-brand-title">
-            ResilienceX<span className="ed-brand-dot">.</span>
-          </span>
-          <span className="ed-brand-sub">OPERATIONAL INTELLIGENCE</span>
+          <div
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: 4,
+              background: '#FFD400',
+              color: '#000000',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontWeight: 800,
+              fontSize: '14px',
+              fontFamily: 'var(--ed-font-display)',
+              letterSpacing: '-0.04em',
+            }}
+          >
+            RX
+          </div>
+          <div style={{ lineHeight: 1.15 }}>
+            <div style={{ fontFamily: 'var(--ed-font-display)', fontWeight: 800, fontSize: '17px', letterSpacing: '-0.02em', color: '#FFFFFF' }}>
+              RESILIENCE<span style={{ color: '#FFD400' }}>X</span>
+            </div>
+            <div style={{ fontFamily: 'var(--ed-font-mono)', fontSize: '9px', fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#888888' }}>
+              Operational Intelligence
+            </div>
+          </div>
         </div>
 
         {/* Minimal Horizontal Navigation Matrix (Desktop) */}
@@ -80,37 +102,41 @@ export default function AppLayout({
           </ul>
         </nav>
 
-        {/* Utility / Telemetry / User Cluster */}
+        {/* Utility / User Cluster */}
         <div className="ed-utilities">
-          {/* Live Telemetry Pulse */}
-          <div className="ed-telemetry-pill" title="Live Telemetry Link Active">
-            <span className="ed-pulse-dot" />
-            <span className="ed-telemetry-text">LIVE STREAM</span>
-          </div>
-
-          {/* Tenant / Cluster Monospace Readout */}
-          <div className="ed-tenant-meta">
-            <span className="ed-cluster-tag">CLUSTER-US-EAST-01</span>
-            <span className="ed-sep">/</span>
-            <span className="ed-tenant-tag">
-              {user.tenantId ? `TENANT-${user.tenantId.slice(0, 8).toUpperCase()}` : 'ENTERPRISE'}
-            </span>
-          </div>
-
           {/* User Account Role Pill */}
           <div className="ed-user-badge">
+            <div
+              style={{
+                width: 24,
+                height: 24,
+                borderRadius: '50%',
+                background: user.accountType === 'Root' ? '#FFD400' : '#222222',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: user.accountType === 'Root' ? '#000000' : '#FFD400',
+                fontWeight: 800,
+                fontSize: '11px',
+                fontFamily: 'var(--ed-font-display)',
+                border: user.accountType === 'Root' ? '1px solid #FFD400' : '1px solid #333333',
+                boxShadow: '0 2px 6px rgba(0,0,0,0.3)',
+              }}
+            >
+              {user.name.charAt(0).toUpperCase()}
+            </div>
             <span
               className={`ed-role-tag ${user.accountType === 'Root' ? 'root' : 'iam'}`}
             >
               {user.accountType === 'Root'
                 ? 'ROOT'
                 : user.roleCode === 'ADMIN'
-                ? 'IAM / ADMIN'
+                ? 'ADMIN'
                 : user.roleCode === 'HUB_OPERATOR'
-                ? 'IAM / HUB OPERATOR'
+                ? 'HUB OPERATOR'
                 : user.roleCode === 'SECURITY_MANAGER'
-                ? 'IAM / SEC MANAGER'
-                : 'IAM / UNASSIGNED'}
+                ? 'SEC MANAGER'
+                : 'UNASSIGNED'}
             </span>
             <span className="ed-user-name" title={user.email}>
               {user.name}
@@ -122,9 +148,10 @@ export default function AppLayout({
             type="button"
             className="ed-button ed-button-sm"
             onClick={onLogout}
-            title="Terminate session"
+            title="Sign out of current session"
+            style={{ borderRadius: '6px', padding: '6px 12px', background: '#222222', color: '#FFFFFF', border: '1px solid #444444' }}
           >
-            [ SIGNOUT ]
+            Sign Out
           </button>
 
           {/* Mobile Hamburger Trigger */}
@@ -134,7 +161,7 @@ export default function AppLayout({
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Toggle navigation menu"
           >
-            {mobileMenuOpen ? '[ ✕ ]' : '[ MENU ]'}
+            {mobileMenuOpen ? '✕ Close' : '☰ Menu'}
           </button>
         </div>
       </header>
@@ -142,21 +169,13 @@ export default function AppLayout({
       {/* Editorial Sub-bar: Breadcrumb & Contextual Monospace Track */}
       <div className="ed-subbar">
         <div className="ed-breadcrumbs">
-          <span className="ed-crumb-prefix">RESILIENCEX</span>
+          <span className="ed-crumb-prefix">ResilienceX</span>
           <span className="ed-crumb-divider">/</span>
-          <span className="ed-crumb-section">INTELLIGENCE MATRIX</span>
+          <span className="ed-crumb-section">Operational Intelligence</span>
           <span className="ed-crumb-divider">/</span>
           <span className="ed-crumb-current">
-            {currentNav.index} {currentNav.label}
+            {currentNav.label}
           </span>
-        </div>
-
-        <div className="ed-subbar-status">
-          <span className="ed-status-indicator">SYSTEM STATUS: OPTIMAL</span>
-          <span className="ed-sep">|</span>
-          <span>LATENCY: 4.2ms</span>
-          <span className="ed-sep">|</span>
-          <span>GRAPH ENG: ACTIVE</span>
         </div>
       </div>
 
@@ -172,7 +191,7 @@ export default function AppLayout({
               className="ed-button ed-button-sm"
               onClick={() => setMobileMenuOpen(false)}
             >
-              [ ✕ CLOSE ]
+              ✕ Close
             </button>
           </div>
 
@@ -206,7 +225,7 @@ export default function AppLayout({
               style={{ width: '100%', marginTop: '16px' }}
               onClick={onLogout}
             >
-              [ SIGNOUT ]
+              Sign Out
             </button>
           </div>
         </div>

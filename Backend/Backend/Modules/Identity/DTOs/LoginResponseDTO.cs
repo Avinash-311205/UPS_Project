@@ -10,5 +10,8 @@ namespace Backend.Modules.Identity.DTOs
         public Guid? TenantId { get; set; }
         public AccountType AccountType { get; set; } = AccountType.IAM;
         public UserStatus Status { get; set; } = UserStatus.Active;
+        public int? RoleId { get; set; }
+        public string? RoleCode { get; set; }
+        public string? RoleName { get; set; }
     }
 }

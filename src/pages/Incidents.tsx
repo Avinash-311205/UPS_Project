@@ -327,8 +327,7 @@ export default function IncidentsPage({ user, onNavigate }: IncidentsPageProps) 
         {canReport ? (
           <button
             type="button"
-            className="ed-action-link"
-            style={{ fontSize: '11px', letterSpacing: '0.1em' }}
+            className="ed-button ed-button-primary"
             onClick={handleOpenCreate}
             disabled={activeSystems.length === 0}
           >
@@ -338,8 +337,9 @@ export default function IncidentsPage({ user, onNavigate }: IncidentsPageProps) 
           <div
             style={{
               padding: '6px 12px',
+              borderRadius: '8px',
               border: '1px solid var(--ed-border)',
-              background: 'var(--ed-surface)',
+              background: 'var(--ed-bg-surface)',
               fontFamily: 'var(--ed-font-mono)',
               fontSize: '11px',
               color: 'var(--ed-text-muted)',
@@ -347,7 +347,7 @@ export default function IncidentsPage({ user, onNavigate }: IncidentsPageProps) 
               alignItems: 'center',
             }}
           >
-            [ READ-ONLY OPERATIONAL ACCESS ]
+            Read-Only Operational Access
           </div>
         )}
       </div>
@@ -408,7 +408,7 @@ export default function IncidentsPage({ user, onNavigate }: IncidentsPageProps) 
                 style={{ fontSize: '11px', color: 'var(--ed-amber)' }}
                 onClick={() => onNavigate('ImpactAnalysis', selectedIncidentForDetails.failedSystemId)}
               >
-                [ BLAST RADIUS → ]
+                Blast Radius →
               </button>
               {selectedIncidentForDetails.status !== IncidentStatus.Closed && canEdit && (
                 <>
@@ -419,7 +419,7 @@ export default function IncidentsPage({ user, onNavigate }: IncidentsPageProps) 
                       style={{ fontSize: '11px' }}
                       onClick={() => handleOpenStatusTransition(selectedIncidentForDetails)}
                     >
-                      [ TRANSITION STATUS ]
+                      Transition Status
                     </button>
                   )}
                   <button
@@ -428,7 +428,7 @@ export default function IncidentsPage({ user, onNavigate }: IncidentsPageProps) 
                     style={{ fontSize: '11px' }}
                     onClick={() => handleOpenEdit(selectedIncidentForDetails)}
                   >
-                    [ EDIT ]
+                    Edit
                   </button>
                 </>
               )}
@@ -819,7 +819,7 @@ export default function IncidentsPage({ user, onNavigate }: IncidentsPageProps) 
       {/* Create Incident Modal */}
       <Modal
         isOpen={isCreateOpen}
-        title="REPORT DISRUPTION INCIDENT"
+        title="Report Disruption Incident"
         onClose={() => setIsCreateOpen(false)}
         footer={
           <>
@@ -828,7 +828,7 @@ export default function IncidentsPage({ user, onNavigate }: IncidentsPageProps) 
               className="cc-button"
               onClick={() => setIsCreateOpen(false)}
             >
-              [ CANCEL ]
+              Cancel
             </button>
             <button
               type="button"
@@ -836,13 +836,13 @@ export default function IncidentsPage({ user, onNavigate }: IncidentsPageProps) 
               disabled={submitting}
               onClick={handleCreateSubmit}
             >
-              {submitting ? 'RECORDING DISRUPTION...' : '[ DECLARE DISRUPTION ]'}
+              {submitting ? 'Recording Disruption...' : 'Declare Disruption'}
             </button>
           </>
         }
       >
         <form onSubmit={handleCreateSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          {formError && <div className="cc-form-error">[VALIDATION ERROR] {formError}</div>}
+          {formError && <div className="cc-form-error">{formError}</div>}
 
           <div className="cc-form-group">
             <label className="cc-form-label">PRIMARY FAILED LOGISTICS SYSTEM *</label>
@@ -933,7 +933,7 @@ export default function IncidentsPage({ user, onNavigate }: IncidentsPageProps) 
       {/* Edit Incident Modal */}
       <Modal
         isOpen={editingIncident !== null}
-        title={`EDIT INCIDENT: ${editingIncident?.id.substring(0, 8) || ''}`}
+        title={`Edit Incident: ${editingIncident?.id.substring(0, 8) || ''}`}
         onClose={() => setEditingIncident(null)}
         footer={
           <>
@@ -942,7 +942,7 @@ export default function IncidentsPage({ user, onNavigate }: IncidentsPageProps) 
               className="cc-button"
               onClick={() => setEditingIncident(null)}
             >
-              [ CANCEL ]
+              Cancel
             </button>
             <button
               type="button"
@@ -950,14 +950,14 @@ export default function IncidentsPage({ user, onNavigate }: IncidentsPageProps) 
               disabled={submitting}
               onClick={handleEditSubmit}
             >
-              {submitting ? 'SAVING...' : '[ COMMIT EDITS ]'}
+              {submitting ? 'Saving...' : 'Save Edits'}
             </button>
           </>
         }
       >
         {editingIncident && (
           <form onSubmit={handleEditSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            {formError && <div className="cc-form-error">[VALIDATION ERROR] {formError}</div>}
+            {formError && <div className="cc-form-error">{formError}</div>}
 
             <div className="cc-form-group">
               <label className="cc-form-label">INCIDENT TITLE *</label>
@@ -1024,7 +1024,7 @@ export default function IncidentsPage({ user, onNavigate }: IncidentsPageProps) 
       {/* Transition Status Modal */}
       <Modal
         isOpen={transitioningIncident !== null}
-        title="TRANSITION INCIDENT STATUS"
+        title="Transition Incident Status"
         onClose={() => setTransitioningIncident(null)}
         footer={
           <>
@@ -1033,7 +1033,7 @@ export default function IncidentsPage({ user, onNavigate }: IncidentsPageProps) 
               className="cc-button"
               onClick={() => setTransitioningIncident(null)}
             >
-              [ CANCEL ]
+              Cancel
             </button>
             <button
               type="button"
@@ -1046,7 +1046,7 @@ export default function IncidentsPage({ user, onNavigate }: IncidentsPageProps) 
               }
               onClick={handleStatusTransitionSubmit}
             >
-              {submitting ? 'TRANSITIONING...' : '[ COMMIT STATUS CHANGE ]'}
+              {submitting ? 'Transitioning...' : 'Commit Status Change'}
             </button>
           </>
         }

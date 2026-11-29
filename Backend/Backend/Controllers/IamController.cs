@@ -192,5 +192,75 @@ namespace Backend.Controllers
                 });
             }
         }
+
+        /// <summary>
+        /// Assigns, updates, or removes the operational role for an IAM user within the authenticated Root user's tenant.
+        /// Rotates the IAM user's SecurityStamp immediately invalidating existing active sessions.
+        /// </summary>
+        [HttpPut("users/{id:int}/role")]
+        [ProducesResponseType(typeof(ResponseDTO<IamUserResponseDTO>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ResponseDTO<IamUserResponseDTO>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ResponseDTO<IamUserResponseDTO>), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> AssignRole(
+            int id,
+            [FromBody] AssignIamUserRoleDTO dto,
+            CancellationToken cancellationToken)
+        {
+            var callerUserIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                                   ?? User.FindFirst("sub")?.Value;
+            int.TryParse(callerUserIdClaim, out var callerUserId);
+
+            try
+            {
+                var updatedUser = await _iamService.AssignRoleAsync(id, dto, callerUserId, cancellationToken);
+                if (updatedUser == null)
+                {
+                    return NotFound(new ResponseDTO<IamUserResponseDTO>
+                    {
+                        Success = false,
+                        Message = $"User with ID '{id}' was not found in your organization.",
+                        Data = null
+                    });
+                }
+
+                return Ok(new ResponseDTO<IamUserResponseDTO>
+                {
+                    Success = true,
+                    Message = updatedUser.RoleCode != null
+                        ? $"Assigned role '{updatedUser.RoleName}' to user '{updatedUser.Username}'. Existing sessions invalidated."
+                        : $"Removed operational role from user '{updatedUser.Username}'. Existing sessions invalidated.",
+                    Data = updatedUser
+                });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new ResponseDTO<IamUserResponseDTO>
+                {
+                    Success = false,
+                    Message = ex.Message,
+                    Data = null
+                });
+            }
+        }
+
+        /// <summary>
+        /// Retrieves available operational roles that can be assigned to IAM users.
+        /// </summary>
+        [HttpGet("roles")]
+        [ProducesResponseType(typeof(ResponseDTO<IEnumerable<RoleResponseDTO>>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> GetRoles(CancellationToken cancellationToken)
+        {
+            var roles = await _iamService.GetAvailableRolesAsync(cancellationToken);
+            return Ok(new ResponseDTO<IEnumerable<RoleResponseDTO>>
+            {
+                Success = true,
+                Message = "Operational roles retrieved successfully.",
+                Data = roles
+            });
+        }
     }
 }

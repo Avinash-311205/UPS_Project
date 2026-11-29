@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { AuthUser } from './auth/session'
 import type { Page } from './types'
 import AppLayout from './components/AppLayout'
@@ -14,23 +14,42 @@ import './styles/commandCentre.css'
 interface DashboardAppProps {
   user: AuthUser
   onLogout: () => void
+  initialPage?: Page
+  initialParam?: string
+  onPageChangeRoute?: (page: Page, param?: string) => void
 }
 
-export default function DashboardApp({ user, onLogout }: DashboardAppProps) {
-  const [currentPage, setCurrentPage] = useState<Page>('Overview')
-  const [navigationParam, setNavigationParam] = useState<string | null>(null)
+export default function DashboardApp({
+  user,
+  onLogout,
+  initialPage = 'Overview',
+  initialParam,
+  onPageChangeRoute,
+}: DashboardAppProps) {
+  const [currentPage, setCurrentPage] = useState<Page>(initialPage)
+  const [navigationParam, setNavigationParam] = useState<string | null>(initialParam || null)
+
+  useEffect(() => {
+    if (initialPage && initialPage !== currentPage) {
+      setCurrentPage(initialPage)
+    }
+    if (initialParam !== undefined) {
+      setNavigationParam(initialParam || null)
+    }
+  }, [initialPage, initialParam])
 
   function handleNavigate(page: Page, param?: string) {
     setCurrentPage(page)
     setNavigationParam(param || null)
-    // Scroll workspace to top on navigation
     window.scrollTo({ top: 0, behavior: 'smooth' })
+    onPageChangeRoute?.(page, param)
   }
 
   function handlePageChange(page: Page) {
     setCurrentPage(page)
     setNavigationParam(null)
     window.scrollTo({ top: 0, behavior: 'smooth' })
+    onPageChangeRoute?.(page)
   }
 
   return (

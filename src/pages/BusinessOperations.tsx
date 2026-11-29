@@ -258,8 +258,7 @@ export default function BusinessOperationsPage({ user, onNavigate: _onNavigate }
         {canManage ? (
           <button
             type="button"
-            className="ed-action-link"
-            style={{ fontSize: '11px', letterSpacing: '0.1em' }}
+            className="ed-button ed-button-primary"
             onClick={handleOpenCreate}
           >
             [ + DEFINE OPERATION ]
@@ -268,8 +267,9 @@ export default function BusinessOperationsPage({ user, onNavigate: _onNavigate }
           <div
             style={{
               padding: '6px 12px',
+              borderRadius: '8px',
               border: '1px solid var(--ed-border)',
-              background: 'var(--ed-surface)',
+              background: 'var(--ed-bg-surface)',
               fontFamily: 'var(--ed-font-mono)',
               fontSize: '11px',
               color: 'var(--ed-text-muted)',
@@ -277,7 +277,7 @@ export default function BusinessOperationsPage({ user, onNavigate: _onNavigate }
               alignItems: 'center',
             }}
           >
-            [ READ-ONLY OPERATIONAL ACCESS ]
+            Read-Only Operational Access
           </div>
         )}
       </div>
@@ -287,7 +287,7 @@ export default function BusinessOperationsPage({ user, onNavigate: _onNavigate }
           className="cc-badge cc-badge-green"
           style={{ width: '100%', padding: '12px 16px', marginBottom: '20px', boxSizing: 'border-box' }}
         >
-          [SUCCESS] {actionSuccess}
+          {actionSuccess}
         </div>
       )}
 
@@ -509,7 +509,7 @@ export default function BusinessOperationsPage({ user, onNavigate: _onNavigate }
       {/* Create Operation Modal */}
       <Modal
         isOpen={isCreateOpen}
-        title="DEFINE BUSINESS OPERATION"
+        title="Define Business Operation"
         onClose={() => setIsCreateOpen(false)}
         footer={
           <>
@@ -518,7 +518,7 @@ export default function BusinessOperationsPage({ user, onNavigate: _onNavigate }
               className="cc-button"
               onClick={() => setIsCreateOpen(false)}
             >
-              [ CANCEL ]
+              Cancel
             </button>
             <button
               type="button"
@@ -526,13 +526,13 @@ export default function BusinessOperationsPage({ user, onNavigate: _onNavigate }
               disabled={submitting}
               onClick={handleCreateSubmit}
             >
-              {submitting ? 'SAVING...' : '[ CREATE OPERATION ]'}
+              {submitting ? 'Creating...' : 'Create Operation'}
             </button>
           </>
         }
       >
         <form onSubmit={handleCreateSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          {formError && <div className="cc-form-error">[VALIDATION ERROR] {formError}</div>}
+          {formError && <div className="cc-form-error">{formError}</div>}
 
           <div className="cc-form-group">
             <label className="cc-form-label">OPERATION NAME *</label>
@@ -593,7 +593,7 @@ export default function BusinessOperationsPage({ user, onNavigate: _onNavigate }
       {/* Edit Operation Modal */}
       <Modal
         isOpen={editingOp !== null}
-        title={`EDIT OPERATION: ${editingOp?.name || ''}`}
+        title={`Edit Operation: ${editingOp?.name || ''}`}
         onClose={() => setEditingOp(null)}
         footer={
           <>
@@ -602,7 +602,7 @@ export default function BusinessOperationsPage({ user, onNavigate: _onNavigate }
               className="cc-button"
               onClick={() => setEditingOp(null)}
             >
-              [ CANCEL ]
+              Cancel
             </button>
             <button
               type="button"
@@ -610,13 +610,13 @@ export default function BusinessOperationsPage({ user, onNavigate: _onNavigate }
               disabled={submitting}
               onClick={handleEditSubmit}
             >
-              {submitting ? 'SAVING...' : '[ COMMIT CHANGES ]'}
+              {submitting ? 'Saving...' : 'Save Changes'}
             </button>
           </>
         }
       >
         <form onSubmit={handleEditSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          {formError && <div className="cc-form-error">[VALIDATION ERROR] {formError}</div>}
+          {formError && <div className="cc-form-error">{formError}</div>}
 
           <div className="cc-form-group">
             <label className="cc-form-label">OPERATION NAME *</label>
@@ -683,18 +683,18 @@ export default function BusinessOperationsPage({ user, onNavigate: _onNavigate }
             className="cc-button cc-button-primary"
             onClick={() => setManagingOp(null)}
           >
-            [ DONE ]
+            Done
           </button>
         }
       >
         <div>
-          {assignError && <div className="cc-form-error" style={{ marginBottom: '12px' }}>[ERROR] {assignError}</div>}
+          {assignError && <div className="cc-form-error" style={{ marginBottom: '12px' }}>{assignError}</div>}
 
           {/* Current Assigned Systems List */}
           <div style={{ marginBottom: '16px' }}>
             <span className="cc-form-label">CURRENTLY ASSIGNED SUPPORTING SYSTEMS ({assignedSystems.length}):</span>
             {loadingAssigned ? (
-              <LoadingSpinner label="LOADING ASSIGNMENTS..." />
+              <LoadingSpinner label="Loading assignments..." />
             ) : assignedSystems.length === 0 ? (
               <div style={{ padding: '12px', border: '1px dashed var(--cc-border)', color: '#777777', fontSize: '11px', marginTop: '6px' }}>
                 No systems currently assigned to support this operation.
@@ -727,7 +727,7 @@ export default function BusinessOperationsPage({ user, onNavigate: _onNavigate }
                         disabled={submitting}
                         onClick={() => handleRemoveAssignedSystem(item.logisticsSystemId)}
                       >
-                        [ UNASSIGN ]
+                        Unassign
                       </button>
                     )}
                   </div>
@@ -751,7 +751,7 @@ export default function BusinessOperationsPage({ user, onNavigate: _onNavigate }
                     value={selectedSystemToAssign}
                     onChange={(e) => setSelectedSystemToAssign(e.target.value)}
                   >
-                    <option value="">-- SELECT SYSTEM TO ASSIGN --</option>
+                    <option value="">-- Select System to Assign --</option>
                     {unassignedSystems.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.name} ({s.environment === 3 ? 'PROD' : 'NON-PROD'})
@@ -765,7 +765,7 @@ export default function BusinessOperationsPage({ user, onNavigate: _onNavigate }
                     disabled={submitting || !selectedSystemToAssign}
                     onClick={handleAssignSystemSubmit}
                   >
-                    {submitting ? 'ASSIGNING...' : '[ ASSIGN ]'}
+                    {submitting ? 'Assigning...' : 'Assign'}
                   </button>
                 </div>
               )}
@@ -777,7 +777,7 @@ export default function BusinessOperationsPage({ user, onNavigate: _onNavigate }
       {/* Deactivate Operation Modal */}
       <Modal
         isOpen={deactivatingId !== null}
-        title="CONFIRM DEACTIVATION"
+        title="Confirm Deactivation"
         onClose={() => setDeactivatingId(null)}
         footer={
           <>
@@ -786,7 +786,7 @@ export default function BusinessOperationsPage({ user, onNavigate: _onNavigate }
               className="cc-button"
               onClick={() => setDeactivatingId(null)}
             >
-              [ CANCEL ]
+              Cancel
             </button>
             <button
               type="button"
@@ -794,7 +794,7 @@ export default function BusinessOperationsPage({ user, onNavigate: _onNavigate }
               disabled={submitting}
               onClick={handleDeactivateConfirm}
             >
-              {submitting ? 'DEACTIVATING...' : '[ DEACTIVATE OPERATION ]'}
+              {submitting ? 'Deactivating...' : 'Deactivate Operation'}
             </button>
           </>
         }

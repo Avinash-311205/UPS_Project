@@ -15,18 +15,27 @@ namespace Backend.Modules.Incidents.Interfaces
 
         Task<IncidentResponseDTO?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
-        Task<(bool Success, string? Error, bool NotFound, IncidentResponseDTO? Data)> CreateAsync(
+        Task<IncidentOperationResult> CreateAsync(
             CreateIncidentDTO dto,
             CancellationToken cancellationToken = default);
 
-        Task<(bool Success, string? Error, bool NotFound, IncidentResponseDTO? Data)> UpdateAsync(
+        Task<IncidentOperationResult> UpdateAsync(
             Guid id,
             UpdateIncidentDTO dto,
             CancellationToken cancellationToken = default);
 
-        Task<(bool Success, string? Error, bool NotFound, IncidentResponseDTO? Data)> UpdateStatusAsync(
+        Task<IncidentOperationResult> UpdateStatusAsync(
             Guid id,
             UpdateIncidentStatusDTO dto,
+            CancellationToken cancellationToken = default);
+
+        Task<IncidentOperationResult> AddNoteAsync(
+            Guid id,
+            AddIncidentNoteDTO dto,
+            CancellationToken cancellationToken = default);
+
+        Task<IEnumerable<IncidentAuditLogResponseDTO>> GetAuditLogsAsync(
+            Guid id,
             CancellationToken cancellationToken = default);
 
         Task<(bool Success, string? Error, bool NotFound, ImpactAnalysisResponseDTO? Data)> GetImpactAnalysisAsync(

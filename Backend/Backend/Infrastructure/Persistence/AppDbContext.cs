@@ -24,11 +24,13 @@ namespace Backend.Infrastructure.Persistence
 
         public DbSet<Tenant> Tenants => Set<Tenant>();
         public DbSet<User> Users => Set<User>();
+        public DbSet<Role> Roles => Set<Role>();
         public DbSet<LogisticsSystem> Systems => Set<LogisticsSystem>();
         public DbSet<SystemDependency> Dependencies => Set<SystemDependency>();
         public DbSet<BusinessOperation> BusinessOperations => Set<BusinessOperation>();
         public DbSet<SystemBusinessOperation> SystemBusinessOperations => Set<SystemBusinessOperation>();
         public DbSet<Incident> Incidents => Set<Incident>();
+        public DbSet<IncidentAuditLog> IncidentAuditLogs => Set<IncidentAuditLog>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -67,6 +69,11 @@ namespace Backend.Infrastructure.Persistence
             // Incidents only return records belonging to the authenticated tenant.
             modelBuilder.Entity<Incident>().HasQueryFilter(i =>
                 _tenantContext != null && _tenantContext.HasTenant && i.TenantId == _tenantContext.TenantId!.Value);
+
+            // Strict Tenant Isolation (Fail-Closed):
+            // IncidentAuditLogs only return records belonging to the authenticated tenant.
+            modelBuilder.Entity<IncidentAuditLog>().HasQueryFilter(a =>
+                _tenantContext != null && _tenantContext.HasTenant && a.TenantId == _tenantContext.TenantId!.Value);
         }
 
         public override int SaveChanges()
@@ -155,6 +162,13 @@ namespace Backend.Infrastructure.Persistence
                     {
                         throw new UnauthorizedAccessException(
                             $"Cross-tenant mutation prohibited. Cannot modify or delete user belonging to Tenant '{entry.Entity.TenantId}' from Tenant '{currentTenantId}'.");
+                    }
+
+                    // Enforce AccountType immutability
+                    var accountTypeEntry = entry.Property(u => u.AccountType);
+                    if (accountTypeEntry.IsModified && !accountTypeEntry.OriginalValue.Equals(accountTypeEntry.CurrentValue))
+                    {
+                        throw new InvalidOperationException("AccountType is immutable and cannot be altered after creation.");
                     }
 
                     if (entry.Entity.AccountType == Backend.Modules.Identity.Enums.AccountType.Root && entry.Entity.TenantId.HasValue)
@@ -307,6 +321,16 @@ namespace Backend.Infrastructure.Persistence
                                 $"Cross-tenant incident prohibited. FailedSystem '{entry.Entity.FailedSystemId}' belongs to tenant '{sysTenantId.Value}', but incident belongs to tenant '{entry.Entity.TenantId}'.");
                         }
                     }
+                }
+            }
+
+            // Guard IncidentAuditLog append-only immutability
+            foreach (var entry in ChangeTracker.Entries<IncidentAuditLog>())
+            {
+                if (entry.State == EntityState.Modified || entry.State == EntityState.Deleted)
+                {
+                    throw new InvalidOperationException(
+                        "IncidentAuditLog records are append-only. Modification and deletion are strictly prohibited.");
                 }
             }
         }

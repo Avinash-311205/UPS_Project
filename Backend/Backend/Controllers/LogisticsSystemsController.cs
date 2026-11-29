@@ -24,6 +24,7 @@ namespace Backend.Controllers
         /// Pass includeInactive=true to retrieve retired or deactivated systems.
         /// </summary>
         [HttpGet]
+        [Authorize(Policy = "CanViewSystems")]
         [ProducesResponseType(typeof(ResponseDTO<IEnumerable<LogisticsSystemResponseDTO>>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> GetAll(
@@ -43,6 +44,7 @@ namespace Backend.Controllers
         /// Retrieves a specific logistics system by ID within the authenticated tenant.
         /// </summary>
         [HttpGet("{id:guid}")]
+        [Authorize(Policy = "CanViewSystems")]
         [ProducesResponseType(typeof(ResponseDTO<LogisticsSystemResponseDTO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ResponseDTO<LogisticsSystemResponseDTO>), StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -71,6 +73,7 @@ namespace Backend.Controllers
         /// Registers a new logistics system for the authenticated tenant.
         /// </summary>
         [HttpPost]
+        [Authorize(Policy = "CanManageSystems")]
         [ProducesResponseType(typeof(ResponseDTO<LogisticsSystemResponseDTO>), StatusCodes.Status201Created)]
         [ProducesResponseType(typeof(ResponseDTO<LogisticsSystemResponseDTO>), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -111,6 +114,7 @@ namespace Backend.Controllers
         /// Updates an existing logistics system within the authenticated tenant.
         /// </summary>
         [HttpPut("{id:guid}")]
+        [Authorize(Policy = "CanManageSystems")]
         [ProducesResponseType(typeof(ResponseDTO<LogisticsSystemResponseDTO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ResponseDTO<LogisticsSystemResponseDTO>), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ResponseDTO<LogisticsSystemResponseDTO>), StatusCodes.Status404NotFound)]
@@ -164,6 +168,7 @@ namespace Backend.Controllers
         /// Preserves historical references for dependency tracking, incidents, and audit logs.
         /// </summary>
         [HttpDelete("{id:guid}")]
+        [Authorize(Policy = "CanManageSystems")]
         [ProducesResponseType(typeof(ResponseDTO<bool>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ResponseDTO<bool>), StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]

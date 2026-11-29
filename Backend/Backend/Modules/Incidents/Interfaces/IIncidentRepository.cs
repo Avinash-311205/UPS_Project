@@ -14,9 +14,11 @@ namespace Backend.Modules.Incidents.Interfaces
 
         Task<Incident?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
-        Task<Incident> AddAsync(Incident incident, CancellationToken cancellationToken = default);
+        Task<Incident> AddAsync(Incident incident, IncidentAuditLog? auditLog = null, CancellationToken cancellationToken = default);
 
-        Task<Incident> UpdateAsync(Incident incident, CancellationToken cancellationToken = default);
+        Task<Incident> UpdateAsync(Incident incident, IncidentAuditLog? auditLog = null, CancellationToken cancellationToken = default);
+
+        Task<IEnumerable<IncidentAuditLog>> GetAuditLogsAsync(Guid incidentId, CancellationToken cancellationToken = default);
 
         Task DeleteAsync(Incident incident, CancellationToken cancellationToken = default);
     }

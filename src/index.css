@@ -1,103 +1,73 @@
 /* ==========================================================================
-   RESILIENCEX — DARK CINEMATIC OPERATIONAL INTELLIGENCE PLATFORM
-   Design Language: Dark Cinematic Editorial
-   Palette:
-     Primary Background:   #0A0C0E
-     Secondary Background: #101317
-     Elevated Surface:     #151A1E
-     Primary Typography:   #EDE7DC (Warm Bone)
-     Secondary Typography: #9EA5A8
-     Muted Typography:     #6C7378
-     Amber Accent:         #E8913C
-     Teal Accent:          #2E6B72
-     Hairline Border:      rgba(237, 231, 220, 0.13)
-     Restrained Crimson:   #DC2626
+   RESILIENCEX — ENTERPRISE LOGISTICS GLOBAL STYLES
+   High-Contrast Industrial Theme: Pure White (#FFFFFF), Pitch Black (#000000), Signal Yellow (#FFD400)
    ========================================================================== */
 
 :root {
-  /* 1. Core Surfaces & Backgrounds */
-  --bg-page: #0A0C0E;
-  --bg-primary: #0A0C0E;
-  --bg-secondary: #101317;
-  --bg-surface: #151A1E;
-  --bg-surface-elevated: #1B2127;
-  --bg-hover: #1E252C;
-  --bg-inverse: #EDE7DC;
-  --surface: #151A1E;
+  /* 1. Core Enterprise Logistics Canvas & Surfaces */
+  --bg-page: #FFFFFF;
+  --bg-primary: #FFFFFF;
+  --bg-secondary: #F7F7F7;
+  --bg-surface: #FFFFFF;
+  --bg-surface-elevated: #F7F7F7;
+  --bg-hover: #F7F7F7;
+  --bg-inverse: #000000;
+  --surface: #FFFFFF;
 
-  /* 2. Cinematic Typography */
-  --text-primary: #EDE7DC;
-  --text-secondary: #9EA5A8;
-  --text-muted: #6C7378;
-  --text-inverse: #0A0C0E;
-  --ink: #EDE7DC;
-  --muted: #6C7378;
+  /* 2. Modern High-Contrast Typography Palette */
+  --text-primary: #111111;
+  --text-secondary: #555555;
+  --text-muted: #888888;
+  --text-inverse: #FFFFFF;
+  --ink: #111111;
+  --muted: #888888;
 
-  /* 3. Hairline Dividers & Structural Borders */
-  --border-hairline: rgba(237, 231, 220, 0.13);
-  --border-default: rgba(237, 231, 220, 0.13);
-  --border-subtle: rgba(237, 231, 220, 0.08);
-  --border-strong: rgba(237, 231, 220, 0.28);
-  --border-focus: #E8913C;
+  /* 3. Hairline Structural Dividers & Borders */
+  --border-hairline: #E5E5E5;
+  --border-default: #E5E5E5;
+  --border-subtle: #EEEEEE;
+  --border-strong: #000000;
+  --border-focus: #000000;
 
-  /* 4. Brand & Restrained Accent Tokens */
-  --accent-amber: #E8913C;
-  --accent-teal: #2E6B72;
-  --brand-black: #0A0C0E;
-  --brand-bone: #EDE7DC;
+  /* 4. Brand & Accent Tokens */
+  --accent-primary: #FFD400;
+  --accent-primary-hover: #F0C400;
+  --accent-signal: #FFD400;
+  --brand-black: #000000;
+  --brand-carbon: #111111;
 
-  /* 5. Semantic Status Tokens (Teal, Amber, Crimson, Grey) */
-  --status-teal: #2E6B72;
-  --status-teal-bg: rgba(46, 107, 114, 0.12);
-  --status-teal-border: rgba(46, 107, 114, 0.4);
-  --status-teal-text: #53B7C2;
+  /* 5. Semantic Status Tokens */
+  --status-green: #047857;
+  --status-green-bg: #E6F4EA;
+  --status-green-border: #A7F3D0;
+  --status-green-text: #047857;
 
-  --status-amber: #E8913C;
-  --status-amber-bg: rgba(232, 145, 60, 0.12);
-  --status-amber-border: rgba(232, 145, 60, 0.4);
-  --status-amber-text: #F3A85C;
+  --status-amber: #FFD400;
+  --status-amber-bg: #FFF9DB;
+  --status-amber-border: #FFD400;
+  --status-amber-text: #000000;
 
   --status-red: #DC2626;
-  --status-red-bg: rgba(220, 38, 38, 0.12);
-  --status-red-border: rgba(220, 38, 38, 0.4);
-  --status-red-text: #F87171;
+  --status-red-bg: #FEE2E2;
+  --status-red-border: #FCA5A5;
+  --status-red-text: #DC2626;
 
-  --status-neutral: #6C7378;
-  --status-neutral-bg: rgba(108, 115, 120, 0.12);
-  --status-neutral-border: rgba(108, 115, 120, 0.3);
-  --status-neutral-text: #9EA5A8;
+  --status-neutral: #555555;
+  --status-neutral-bg: #F7F7F7;
+  --status-neutral-border: #E5E5E5;
+  --status-neutral-text: #555555;
 
   /* 6. Typography Stacks */
-  --font-display: 'Syne', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-sans: 'Sora', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* 7. Strict Zero-Radius Geometry */
-  --radius-sharp: 0px;
-  --radius-subtle: 0px;
-  --radius-sm: 0px;
-  --radius-md: 0px;
-  --radius-lg: 0px;
-  --radius-xl: 0px;
-  --radius-full: 0px;
-
-  /* 8. Zero Drop Shadows */
-  --shadow-none: none;
-
-  /* 9. Spacing Grid */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-12: 48px;
-
-  /* 10. Motion Transitions */
-  --transition-fast: 0.12s ease;
-  --transition-normal: 0.22s ease;
-  --transition-smooth: 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  /* 7. Geometry */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
 }
 
 *,
@@ -106,15 +76,13 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-  border-radius: 0 !important;
-  box-shadow: none !important;
 }
 
 html {
   min-width: 320px;
   min-height: 100%;
-  background-color: var(--bg-page);
-  color: var(--text-primary);
+  background-color: #FFFFFF;
+  color: #111111;
   font-family: var(--font-sans);
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -124,38 +92,39 @@ html {
 body {
   margin: 0;
   padding: 0;
-  background-color: var(--bg-page);
-  color: var(--text-primary);
+  background-color: #FFFFFF;
+  color: #111111;
   font-family: var(--font-sans);
   line-height: 1.5;
-  font-size: 13px;
+  font-size: 13.5px;
   overflow-x: hidden;
 }
 
 /* Micro-label helper */
 .cc-micro-label {
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-muted);
   font-weight: 600;
 }
 
-/* Custom Scrollbars (Minimalist Hairline Dark) */
+/* Modern Clean Scrollbars */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0A0C0E;
+  background: #F7F7F7;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(237, 231, 220, 0.18);
+  background: #D4D4D4;
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #E8913C;
+  background: #A0A0A0;
 }

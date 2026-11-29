@@ -10,6 +10,10 @@ namespace Backend.Modules.IAM.Interfaces
 
         Task<IamUserResponseDTO?> UpdateStatusAsync(int id, UpdateIamUserStatusDTO dto, int callerUserId, CancellationToken cancellationToken = default);
 
+        Task<IamUserResponseDTO?> AssignRoleAsync(int id, AssignIamUserRoleDTO dto, int callerUserId, CancellationToken cancellationToken = default);
+
+        Task<IEnumerable<RoleResponseDTO>> GetAvailableRolesAsync(CancellationToken cancellationToken = default);
+
         Task<bool> ResetPasswordAsync(int id, ResetIamUserPasswordDTO dto, CancellationToken cancellationToken = default);
     }
 }

@@ -22,6 +22,7 @@ namespace Backend.Controllers
         /// Retrieves all system dependencies belonging to the authenticated tenant.
         /// </summary>
         [HttpGet]
+        [Authorize(Policy = "CanViewDependencies")]
         [ProducesResponseType(typeof(ResponseDTO<IEnumerable<SystemDependencyResponseDTO>>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> GetAll(CancellationToken cancellationToken = default)
@@ -39,6 +40,7 @@ namespace Backend.Controllers
         /// Retrieves a specific system dependency by ID within the authenticated tenant.
         /// </summary>
         [HttpGet("{id:guid}")]
+        [Authorize(Policy = "CanViewDependencies")]
         [ProducesResponseType(typeof(ResponseDTO<SystemDependencyResponseDTO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ResponseDTO<SystemDependencyResponseDTO>), StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -67,6 +69,7 @@ namespace Backend.Controllers
         /// Registers a new system dependency relationship between two active systems within the authenticated tenant.
         /// </summary>
         [HttpPost]
+        [Authorize(Policy = "CanManageDependencies")]
         [ProducesResponseType(typeof(ResponseDTO<SystemDependencyResponseDTO>), StatusCodes.Status201Created)]
         [ProducesResponseType(typeof(ResponseDTO<SystemDependencyResponseDTO>), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -107,6 +110,7 @@ namespace Backend.Controllers
         /// Updates the dependency type of an existing system dependency within the authenticated tenant.
         /// </summary>
         [HttpPut("{id:guid}")]
+        [Authorize(Policy = "CanManageDependencies")]
         [ProducesResponseType(typeof(ResponseDTO<SystemDependencyResponseDTO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ResponseDTO<SystemDependencyResponseDTO>), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ResponseDTO<SystemDependencyResponseDTO>), StatusCodes.Status404NotFound)]
@@ -159,6 +163,7 @@ namespace Backend.Controllers
         /// Deletes an existing system dependency relationship. Does not delete either referenced system.
         /// </summary>
         [HttpDelete("{id:guid}")]
+        [Authorize(Policy = "CanManageDependencies")]
         [ProducesResponseType(typeof(ResponseDTO<bool>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ResponseDTO<bool>), StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]

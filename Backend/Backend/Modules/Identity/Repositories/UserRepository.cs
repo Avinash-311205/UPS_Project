@@ -25,6 +25,7 @@ namespace Backend.Modules.Identity.Repositories
         public async Task<User?> GetByIdAndTenantAsync(int id, Guid tenantId, CancellationToken cancellationToken = default)
         {
             return await _context.Users
+                .Include(u => u.Role)
                 .FirstOrDefaultAsync(u => u.Id == id && u.TenantId == tenantId, cancellationToken);
         }
 
@@ -32,6 +33,7 @@ namespace Backend.Modules.Identity.Repositories
         {
             // Explicitly bypasses global query filter to allow authenticating users across tenants or unassigned users
             return await _context.Users
+                .Include(u => u.Role)
                 .IgnoreQueryFilters()
                 .FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
         }
@@ -47,6 +49,7 @@ namespace Backend.Modules.Identity.Repositories
         public async Task<IEnumerable<User>> GetIamUsersByTenantAsync(Guid tenantId, CancellationToken cancellationToken = default)
         {
             return await _context.Users
+                .Include(u => u.Role)
                 .Where(u => u.TenantId == tenantId && u.AccountType == AccountType.IAM)
                 .OrderBy(u => u.Username)
                 .ToListAsync(cancellationToken);
@@ -64,6 +67,30 @@ namespace Backend.Modules.Identity.Repositories
             _context.Users.Update(user);
             await _context.SaveChangesAsync(cancellationToken);
             return user;
+        }
+
+        public async Task<IEnumerable<Role>> GetRolesAsync(CancellationToken cancellationToken = default)
+        {
+            return await _context.Roles.AsNoTracking().OrderBy(r => r.Id).ToListAsync(cancellationToken);
+        }
+
+        public async Task<Role?> GetRoleByIdOrCodeAsync(int? roleId, string? roleCode, CancellationToken cancellationToken = default)
+        {
+            if (roleId.HasValue && roleId.Value > 0)
+            {
+                return await _context.Roles.FirstOrDefaultAsync(r => r.Id == roleId.Value, cancellationToken);
+            }
+
+            if (!string.IsNullOrWhiteSpace(roleCode))
+            {
+                var trimmed = roleCode.Trim();
+                var normalized = trimmed.ToUpperInvariant();
+                return await _context.Roles.FirstOrDefaultAsync(
+                    r => r.NormalizedName == normalized || r.Name == trimmed,
+                    cancellationToken);
+            }
+
+            return null;
         }
     }
 }

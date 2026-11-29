@@ -47,6 +47,11 @@ namespace Backend.Infrastructure.Persistence.Configurations
 
             builder.Property(i => i.ResolvedAt);
 
+            builder.Property(i => i.ConcurrencyVersion)
+                .IsRequired()
+                .IsConcurrencyToken()
+                .HasDefaultValue(1);
+
             // Foreign keys
             builder.HasOne(i => i.Tenant)
                 .WithMany(t => t.Incidents)

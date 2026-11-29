@@ -23,6 +23,10 @@ namespace Backend.Infrastructure.Persistence.Configurations
                 .IsRequired()
                 .HasMaxLength(254);
 
+            builder.HasIndex(u => u.Email)
+                .IsUnique()
+                .HasDatabaseName("UX_Users_Email");
+
             builder.Property(u => u.PasswordHash)
                 .IsRequired();
 
@@ -48,11 +52,21 @@ namespace Backend.Infrastructure.Persistence.Configurations
                 .IsRequired(false);
 
             builder.Property(u => u.RootTenantId)
-                .IsRequired(false)
-                .ValueGeneratedOnAddOrUpdate();
+                .HasColumnType("char(36)")
+                .HasComputedColumnSql("CASE WHEN AccountType = 1 THEN TenantId ELSE NULL END", stored: true);
 
             builder.HasIndex(u => u.RootTenantId)
-                .IsUnique();
+                .IsUnique()
+                .HasDatabaseName("UX_Users_RootTenantId");
+
+            builder.Property(u => u.RoleId)
+                .IsRequired(false);
+
+            builder.HasOne(u => u.Role)
+                .WithMany(r => r.Users)
+                .HasForeignKey(u => u.RoleId)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasOne(u => u.Tenant)
                 .WithMany(t => t.Users)

@@ -26,6 +26,7 @@ namespace Backend.Controllers
         /// </summary>
         [HttpGet("downstream-impact/{systemId:guid}")]
         [HttpGet("/api/logistics-systems/{systemId:guid}/downstream-impact")]
+        [Authorize(Policy = "CanViewGraph")]
         [ProducesResponseType(typeof(ResponseDTO<DownstreamImpactResponseDTO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ResponseDTO<DownstreamImpactResponseDTO>), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ResponseDTO<DownstreamImpactResponseDTO>), StatusCodes.Status404NotFound)]

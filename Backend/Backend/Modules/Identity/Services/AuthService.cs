@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using Backend.Infrastructure.Persistence;
 using Backend.Modules.Identity.DTOs;
 using Backend.Modules.Identity.Interfaces;
 using Backend.Modules.Identity.Models;
@@ -9,6 +10,7 @@ using Backend.Modules.Tenants.Interfaces;
 using Backend.Modules.Tenants.Models;
 using Google.Apis.Auth;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Backend.Modules.Identity.Services
@@ -19,17 +21,19 @@ namespace Backend.Modules.Identity.Services
         private readonly ITenantRepository _tenantRepository;
         private readonly IPasswordHasher<User> _passwordHasher;
         private readonly IConfiguration _configuration;
-
+        private readonly AppDbContext _dbContext;
         public AuthService(
             IUserRepository userRepository,
             ITenantRepository tenantRepository,
             IPasswordHasher<User> passwordHasher,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            AppDbContext dbContext)
         {
             _userRepository = userRepository;
             _tenantRepository = tenantRepository;
             _passwordHasher = passwordHasher;
             _configuration = configuration;
+            _dbContext = dbContext;
         }
 
         public async Task<User?> RegisterAsync(RegisterDTO registerDto, CancellationToken cancellationToken = default)
@@ -176,20 +180,61 @@ namespace Backend.Modules.Identity.Services
 
         private async Task EnsureTenantAssignedAsync(User user, CancellationToken cancellationToken)
         {
-            if (!user.TenantId.HasValue || user.TenantId.Value == Guid.Empty)
+            if (user.TenantId.HasValue && user.TenantId.Value != Guid.Empty)
             {
-                var tenant = new Tenant
-                {
-                    Id = Guid.NewGuid(),
-                    Name = $"{user.Username.Trim()}'s Workspace",
-                    Status = "Active",
-                    CreatedAt = DateTime.UtcNow
-                };
+                return;
+            }
+
+            var tenant = new Tenant
+            {
+                Id = Guid.NewGuid(),
+                Name = $"{user.Username.Trim()}'s Workspace",
+                Status = "Active",
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await using (var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken))
+            {
                 await _tenantRepository.AddAsync(tenant, cancellationToken);
 
-                user.TenantId = tenant.Id;
-                await _userRepository.UpdateAsync(user, cancellationToken);
+                var affectedRows = await _dbContext.Users
+                    .IgnoreQueryFilters()
+                    .Where(u => u.Id == user.Id && (u.TenantId == null || u.TenantId == Guid.Empty))
+                    .ExecuteUpdateAsync(
+                        setters => setters.SetProperty(u => u.TenantId, tenant.Id),
+                        cancellationToken);
+
+                if (affectedRows == 1)
+                {
+                    await transaction.CommitAsync(cancellationToken);
+                    user.TenantId = tenant.Id;
+                    return;
+                }
+
+                if (affectedRows != 0)
+                {
+                    throw new InvalidOperationException(
+                        $"Expected to assign a tenant to one user, but updated {affectedRows} rows.");
+                }
+
+                await transaction.RollbackAsync(CancellationToken.None);
+                _dbContext.Entry(tenant).State = EntityState.Detached;
             }
+
+            var persistedTenantId = await _dbContext.Users
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .Where(u => u.Id == user.Id)
+                .Select(u => u.TenantId)
+                .SingleOrDefaultAsync(cancellationToken);
+
+            if (!persistedTenantId.HasValue || persistedTenantId.Value == Guid.Empty)
+            {
+                throw new InvalidOperationException(
+                    $"User {user.Id} still has no tenant assignment after a concurrent assignment attempt.");
+            }
+
+            user.TenantId = persistedTenantId.Value;
         }
 
         private string GenerateJwtToken(User user)

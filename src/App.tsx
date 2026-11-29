@@ -1,14 +1,18 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { clearSession, restoreSession, saveSession } from './auth/session'
 import type { AuthUser } from './auth/session'
 import { googleLogin, loginUser, parseJwtPayload, registerUser } from './services/authApi'
+import { useAppRouter } from './navigation/router'
+import type { Page } from './types'
 import DashboardApp from './Dashboard'
 import LoginPage from './pages/Login'
+import LandingPage from './pages/LandingPage'
 import './App.css'
 
 export default function App() {
   const [user, setUser] = useState<AuthUser | null>(() => restoreSession())
-  const [isRegister, setIsRegister] = useState(false)
+  const [route, navigate] = useAppRouter()
+
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -16,6 +20,17 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
+
+  // Route protection & automatic redirection
+  useEffect(() => {
+    if (route.view === 'dashboard' && !user) {
+      // Unauthenticated access to dashboard -> redirect to login
+      navigate({ view: 'login' }, true)
+    } else if ((route.view === 'login' || route.view === 'register') && user) {
+      // Authenticated user on auth page -> redirect to dashboard
+      navigate({ view: 'dashboard', dashboardPage: 'Overview' }, true)
+    }
+  }, [route.view, user, navigate])
 
   const finishLogin = (
     token: string,
@@ -77,6 +92,7 @@ export default function App() {
 
     saveSession(authenticatedUser, token)
     setUser(authenticatedUser)
+    navigate({ view: 'dashboard', dashboardPage: 'Overview' })
   }
 
   const handleAuthSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -84,6 +100,8 @@ export default function App() {
     setError('')
     setSuccessMessage('')
     setIsLoading(true)
+
+    const isRegister = route.view === 'register'
 
     try {
       if (isRegister) {
@@ -93,9 +111,9 @@ export default function App() {
           return
         }
 
-        setIsRegister(false)
         setPassword('')
         setSuccessMessage('Account created. Sign in with your email and password.')
+        navigate({ view: 'login' })
       } else {
         const loginRes = await loginUser(email.trim(), password)
         if (!loginRes.success || !loginRes.data) {
@@ -151,29 +169,56 @@ export default function App() {
     setPassword('')
     setError('')
     setSuccessMessage('')
+    navigate({ view: 'landing' })
   }
 
-  if (user) return <DashboardApp user={user} onLogout={signOut} />
+  // View dispatch based on route state
+  if (route.view === 'dashboard' && user) {
+    return (
+      <DashboardApp
+        user={user}
+        onLogout={signOut}
+        initialPage={route.dashboardPage || 'Overview'}
+        initialParam={route.param}
+        onPageChangeRoute={(page: Page, param?: string) =>
+          navigate({ view: 'dashboard', dashboardPage: page, param })
+        }
+      />
+    )
+  }
 
+  if (route.view === 'login' || route.view === 'register') {
+    return (
+      <LoginPage
+        isRegister={route.view === 'register'}
+        setIsRegister={(val: boolean) => navigate({ view: val ? 'register' : 'login' })}
+        onBackToHome={() => navigate({ view: 'landing' })}
+        username={username}
+        setUsername={setUsername}
+        email={email}
+        password={password}
+        showPassword={showPassword}
+        isLoading={isLoading}
+        error={error}
+        successMessage={successMessage}
+        setEmail={setEmail}
+        setPassword={setPassword}
+        setShowPassword={setShowPassword}
+        setError={setError}
+        setSuccessMessage={setSuccessMessage}
+        onSubmit={handleAuthSubmit}
+        onGoogleToken={handleGoogleLogin}
+      />
+    )
+  }
+
+  // Default: Landing Page
   return (
-    <LoginPage
-      isRegister={isRegister}
-      setIsRegister={setIsRegister}
-      username={username}
-      setUsername={setUsername}
-      email={email}
-      password={password}
-      showPassword={showPassword}
-      isLoading={isLoading}
-      error={error}
-      successMessage={successMessage}
-      setEmail={setEmail}
-      setPassword={setPassword}
-      setShowPassword={setShowPassword}
-      setError={setError}
-      setSuccessMessage={setSuccessMessage}
-      onSubmit={handleAuthSubmit}
-      onGoogleToken={handleGoogleLogin}
+    <LandingPage
+      onNavigateLogin={() => navigate({ view: 'login' })}
+      onNavigateRegister={() => navigate({ view: 'register' })}
+      authenticatedUser={user}
+      onNavigateDashboard={() => navigate({ view: 'dashboard', dashboardPage: 'Overview' })}
     />
   )
 }

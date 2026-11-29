@@ -17,5 +17,7 @@ namespace Backend.Modules.Incidents.DTOs
 
         [Required(ErrorMessage = "Severity is required.")]
         public IncidentSeverity Severity { get; set; }
+
+        public int? ExpectedVersion { get; set; }
     }
 }

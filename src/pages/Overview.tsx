@@ -82,14 +82,14 @@ export default function OverviewPage({ onNavigate }: OverviewProps) {
             }}
             title="Re-query live telemetry"
           >
-            [ REFRESH TELEMETRY ]
+            Refresh Telemetry
           </button>
           <button
             type="button"
             className="ed-button ed-button-primary"
             onClick={() => onNavigate('Incidents')}
           >
-            [ + REPORT DISRUPTION ]
+            + Report Disruption
           </button>
         </div>
       </div>
@@ -216,7 +216,7 @@ export default function OverviewPage({ onNavigate }: OverviewProps) {
                   onClick={() => onNavigate('Systems')}
                   style={{ justifyContent: 'space-between', width: '100%' }}
                 >
-                  <span>[ 02 SYSTEMS REGISTRY ]</span>
+                  <span>Systems Registry</span>
                   <span>→</span>
                 </button>
                 <button
@@ -225,7 +225,7 @@ export default function OverviewPage({ onNavigate }: OverviewProps) {
                   onClick={() => onNavigate('Dependencies')}
                   style={{ justifyContent: 'space-between', width: '100%' }}
                 >
-                  <span>[ 03 DEPENDENCY GRAPH ]</span>
+                  <span>Dependency Graph</span>
                   <span>→</span>
                 </button>
                 <button
@@ -234,7 +234,7 @@ export default function OverviewPage({ onNavigate }: OverviewProps) {
                   onClick={() => onNavigate('ImpactAnalysis')}
                   style={{ justifyContent: 'space-between', width: '100%' }}
                 >
-                  <span>[ 06 BLAST RADIUS SIMULATOR ]</span>
+                  <span>Blast Radius Simulator</span>
                   <span>→</span>
                 </button>
               </div>
@@ -256,13 +256,13 @@ export default function OverviewPage({ onNavigate }: OverviewProps) {
                 className="ed-button ed-button-sm"
                 onClick={() => onNavigate('Incidents')}
               >
-                [ VIEW ALL INCIDENTS → ]
+                View All Incidents →
               </button>
             </div>
 
             {activeIncidents.length === 0 ? (
               <div className="cc-empty-state">
-                <div className="cc-empty-title">00 // ALL LOGISTICS NODES NOMINAL</div>
+                <div className="cc-empty-title">All Logistics Nodes Nominal</div>
                 <p className="cc-empty-desc">
                   Zero active disruptions detected across tenant infrastructure. All operational dependencies are functioning within established resilience thresholds.
                 </p>
@@ -271,7 +271,7 @@ export default function OverviewPage({ onNavigate }: OverviewProps) {
                   className="ed-button ed-button-primary"
                   onClick={() => onNavigate('Incidents')}
                 >
-                  [ + REPORT AN INCIDENT ]
+                  + Report Incident
                 </button>
               </div>
             ) : (
@@ -317,7 +317,7 @@ export default function OverviewPage({ onNavigate }: OverviewProps) {
                             className="ed-button ed-button-sm"
                             onClick={() => onNavigate('Incidents')}
                           >
-                            [ MITIGATE → ]
+                            Mitigate →
                           </button>
                         </td>
                       </tr>
@@ -345,7 +345,7 @@ export default function OverviewPage({ onNavigate }: OverviewProps) {
                   className="ed-button ed-button-sm"
                   onClick={() => onNavigate('Systems')}
                 >
-                  [ VIEW REGISTRY → ]
+                  View Registry →
                 </button>
               </div>
 
@@ -389,7 +389,7 @@ export default function OverviewPage({ onNavigate }: OverviewProps) {
                               className="ed-button ed-button-sm"
                               onClick={() => onNavigate('ImpactAnalysis', sys.id)}
                             >
-                              [ BLAST RADIUS → ]
+                              Blast Radius →
                             </button>
                           </td>
                         </tr>
@@ -413,7 +413,7 @@ export default function OverviewPage({ onNavigate }: OverviewProps) {
                   className="ed-button ed-button-sm"
                   onClick={() => onNavigate('Operations')}
                 >
-                  [ VIEW OPERATIONS → ]
+                  View Operations →
                 </button>
               </div>
 

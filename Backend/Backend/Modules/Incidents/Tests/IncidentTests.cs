@@ -1,6 +1,9 @@
+using System.Security.Claims;
 using Backend.Modules.Dependencies.Enums;
 using Backend.Modules.Dependencies.Models;
 using Backend.Modules.Graph.Services;
+using Backend.Modules.Identity.Constants;
+using Backend.Modules.Identity.Enums;
 using Backend.Modules.ImpactAnalysis.Enums;
 using Backend.Modules.ImpactAnalysis.Services;
 using Backend.Modules.ImpactAnalysis.Tests;
@@ -14,6 +17,8 @@ using Backend.Modules.Operations.Models;
 using Backend.Modules.Systems.Enums;
 using Backend.Modules.Systems.Models;
 using Backend.Modules.Tenants.Interfaces;
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Modules.Incidents.Tests
 {
@@ -23,11 +28,19 @@ namespace Backend.Modules.Incidents.Tests
         public bool HasTenant => TenantId.HasValue;
     }
 
+    public class TestHttpContextAccessor : IHttpContextAccessor
+    {
+        public HttpContext? HttpContext { get; set; }
+    }
+
     public class InMemoryIncidentRepository : IIncidentRepository
     {
         private readonly List<Incident> _incidents = new();
+        private readonly List<IncidentAuditLog> _auditLogs = new();
 
         public List<Incident> RawIncidents => _incidents;
+        public List<IncidentAuditLog> RawAuditLogs => _auditLogs;
+        public bool SimulateConcurrencyConflict { get; set; }
 
         public Task<IEnumerable<Incident>> GetAllAsync(
             IncidentStatus? status = null,
@@ -52,17 +65,36 @@ namespace Backend.Modules.Incidents.Tests
             return Task.FromResult(incident);
         }
 
-        public Task<Incident> AddAsync(Incident incident, CancellationToken cancellationToken = default)
+        public Task<Incident> AddAsync(Incident incident, IncidentAuditLog? auditLog = null, CancellationToken cancellationToken = default)
         {
             _incidents.Add(incident);
+            if (auditLog != null)
+            {
+                _auditLogs.Add(auditLog);
+            }
             return Task.FromResult(incident);
         }
 
-        public Task<Incident> UpdateAsync(Incident incident, CancellationToken cancellationToken = default)
+        public Task<Incident> UpdateAsync(Incident incident, IncidentAuditLog? auditLog = null, CancellationToken cancellationToken = default)
         {
+            if (SimulateConcurrencyConflict)
+            {
+                throw new DbUpdateConcurrencyException("Simulated EF Core concurrency conflict");
+            }
+
             var idx = _incidents.FindIndex(i => i.Id == incident.Id);
             if (idx >= 0) _incidents[idx] = incident;
+            if (auditLog != null)
+            {
+                _auditLogs.Add(auditLog);
+            }
             return Task.FromResult(incident);
+        }
+
+        public Task<IEnumerable<IncidentAuditLog>> GetAuditLogsAsync(Guid incidentId, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult<IEnumerable<IncidentAuditLog>>(
+                _auditLogs.Where(a => a.IncidentId == incidentId).OrderByDescending(a => a.TimestampUtc).ToList());
         }
 
         public Task DeleteAsync(Incident incident, CancellationToken cancellationToken = default)
@@ -575,6 +607,378 @@ namespace Backend.Modules.Incidents.Tests
 
                 var (iSuccess, _, _, _) = service.GetImpactAnalysisAsync(Guid.NewGuid()).GetAwaiter().GetResult();
                 if (iSuccess) throw new Exception("GetImpactAnalysisAsync must fail when unauthenticated");
+            });
+
+            // 14. Incident Concurrency - ConcurrencyVersion explicitly increments on each state modification
+            RunTest("Incident Concurrency: ConcurrencyVersion increments on update, status transition, and notes", () =>
+            {
+                var incidentRepo = new InMemoryIncidentRepository();
+                var sysRepo = new InMemoryLogisticsSystemRepositoryForImpact();
+                var tenantId = Guid.NewGuid();
+                var context = new IncidentMockTenantContext { TenantId = tenantId };
+
+                var system = new LogisticsSystem { Id = Guid.NewGuid(), TenantId = tenantId, Name = "Core Router", LifecycleStatus = SystemLifecycleStatus.Active };
+                sysRepo.Seed(system);
+
+                var service = new IncidentService(incidentRepo, sysRepo, null!, context);
+
+                // Initial creation -> ConcurrencyVersion = 1
+                var (cSuccess, _, _, incident) = service.CreateAsync(new CreateIncidentDTO
+                {
+                    FailedSystemId = system.Id,
+                    Title = "Router Latency",
+                    IncidentType = IncidentType.NetworkDisruption,
+                    Severity = IncidentSeverity.Medium
+                }).GetAwaiter().GetResult();
+
+                if (!cSuccess || incident == null) throw new Exception("Failed to create incident");
+                if (incident.ConcurrencyVersion != 1) throw new Exception($"Expected initial ConcurrencyVersion 1, got {incident.ConcurrencyVersion}");
+
+                // Metadata update -> ConcurrencyVersion = 2
+                var (uSuccess, _, _, updated) = service.UpdateAsync(incident.Id, new UpdateIncidentDTO
+                {
+                    Title = "Router Latency Spike",
+                    IncidentType = IncidentType.NetworkDisruption,
+                    Severity = IncidentSeverity.High,
+                    ExpectedVersion = 1
+                }).GetAwaiter().GetResult();
+
+                if (!uSuccess || updated == null) throw new Exception("Failed to update incident metadata");
+                if (updated.ConcurrencyVersion != 2) throw new Exception($"Expected ConcurrencyVersion 2 after update, got {updated.ConcurrencyVersion}");
+
+                // Status transition -> ConcurrencyVersion = 3
+                var (sSuccess, _, _, statusUpdated) = service.UpdateStatusAsync(incident.Id, new UpdateIncidentStatusDTO
+                {
+                    Status = IncidentStatus.Investigating,
+                    ResolutionNotes = "Triaging network packets",
+                    ExpectedVersion = 2
+                }).GetAwaiter().GetResult();
+
+                if (!sSuccess || statusUpdated == null) throw new Exception("Failed to transition status");
+                if (statusUpdated.ConcurrencyVersion != 3) throw new Exception($"Expected ConcurrencyVersion 3 after status transition, got {statusUpdated.ConcurrencyVersion}");
+
+                // Add note -> ConcurrencyVersion = 4
+                var (nSuccess, _, _, noteUpdated) = service.AddNoteAsync(incident.Id, new AddIncidentNoteDTO
+                {
+                    Note = "BGP flap detected on upstream provider",
+                    ExpectedVersion = 3
+                }).GetAwaiter().GetResult();
+
+                if (!nSuccess || noteUpdated == null) throw new Exception("Failed to add note");
+                if (noteUpdated.ConcurrencyVersion != 4) throw new Exception($"Expected ConcurrencyVersion 4 after adding note, got {noteUpdated.ConcurrencyVersion}");
+            });
+
+            // 15. Stale client ExpectedVersion triggers 409 conflict
+            RunTest("Incident Concurrency: Stale ExpectedVersion produces concurrency conflict (409)", () =>
+            {
+                var incidentRepo = new InMemoryIncidentRepository();
+                var sysRepo = new InMemoryLogisticsSystemRepositoryForImpact();
+                var tenantId = Guid.NewGuid();
+                var context = new IncidentMockTenantContext { TenantId = tenantId };
+
+                var system = new LogisticsSystem { Id = Guid.NewGuid(), TenantId = tenantId, Name = "Core Switch", LifecycleStatus = SystemLifecycleStatus.Active };
+                sysRepo.Seed(system);
+
+                var service = new IncidentService(incidentRepo, sysRepo, null!, context);
+
+                var (_, _, _, incident) = service.CreateAsync(new CreateIncidentDTO
+                {
+                    FailedSystemId = system.Id,
+                    Title = "Switch Failure",
+                    IncidentType = IncidentType.SystemOutage,
+                    Severity = IncidentSeverity.Critical
+                }).GetAwaiter().GetResult();
+
+                // Advance version to 2
+                service.UpdateAsync(incident!.Id, new UpdateIncidentDTO
+                {
+                    Title = "Switch Core Failure",
+                    IncidentType = IncidentType.SystemOutage,
+                    Severity = IncidentSeverity.Critical,
+                    ExpectedVersion = 1
+                }).GetAwaiter().GetResult();
+
+                // Stale client passes ExpectedVersion = 1 on metadata update
+                var updateRes = service.UpdateAsync(incident.Id, new UpdateIncidentDTO
+                {
+                    Title = "Stale Edit Attempt",
+                    IncidentType = IncidentType.SystemOutage,
+                    Severity = IncidentSeverity.Low,
+                    ExpectedVersion = 1 // Stale! DB is at 2
+                }).GetAwaiter().GetResult();
+
+                if (updateRes.Success) throw new Exception("Stale update should fail");
+                if (!updateRes.Conflict) throw new Exception("Stale update must set Conflict = true");
+
+                // Stale client passes ExpectedVersion = 1 on status transition
+                var statusRes = service.UpdateStatusAsync(incident.Id, new UpdateIncidentStatusDTO
+                {
+                    Status = IncidentStatus.Investigating,
+                    ExpectedVersion = 1 // Stale! DB is at 2
+                }).GetAwaiter().GetResult();
+
+                if (statusRes.Success) throw new Exception("Stale status update should fail");
+                if (!statusRes.Conflict) throw new Exception("Stale status update must set Conflict = true");
+
+                // Stale client passes ExpectedVersion = 1 on adding notes
+                var noteRes = service.AddNoteAsync(incident.Id, new AddIncidentNoteDTO
+                {
+                    Note = "Stale note",
+                    ExpectedVersion = 1 // Stale! DB is at 2
+                }).GetAwaiter().GetResult();
+
+                if (noteRes.Success) throw new Exception("Stale note add should fail");
+                if (!noteRes.Conflict) throw new Exception("Stale note add must set Conflict = true");
+            });
+
+            // 16. Two concurrent updates cannot silently overwrite each other
+            RunTest("Incident Concurrency: Concurrent updates cannot silently overwrite and report conflict", () =>
+            {
+                var incidentRepo = new InMemoryIncidentRepository();
+                var sysRepo = new InMemoryLogisticsSystemRepositoryForImpact();
+                var tenantId = Guid.NewGuid();
+                var context = new IncidentMockTenantContext { TenantId = tenantId };
+
+                var system = new LogisticsSystem { Id = Guid.NewGuid(), TenantId = tenantId, Name = "API Gateway", LifecycleStatus = SystemLifecycleStatus.Active };
+                sysRepo.Seed(system);
+
+                var service = new IncidentService(incidentRepo, sysRepo, null!, context);
+
+                var (_, _, _, incident) = service.CreateAsync(new CreateIncidentDTO
+                {
+                    FailedSystemId = system.Id,
+                    Title = "Gateway Error",
+                    IncidentType = IncidentType.NetworkDisruption,
+                    Severity = IncidentSeverity.Medium
+                }).GetAwaiter().GetResult();
+
+                // Simulate EF Core DbUpdateConcurrencyException when concurrent write occurs in DB
+                incidentRepo.SimulateConcurrencyConflict = true;
+
+                var res = service.UpdateAsync(incident!.Id, new UpdateIncidentDTO
+                {
+                    Title = "Gateway Concurrent Update",
+                    IncidentType = IncidentType.NetworkDisruption,
+                    Severity = IncidentSeverity.High
+                }).GetAwaiter().GetResult();
+
+                if (res.Success) throw new Exception("Concurrent update should not succeed when DbUpdateConcurrencyException occurs");
+                if (!res.Conflict) throw new Exception("DbUpdateConcurrencyException must map to Conflict = true");
+            });
+
+            // 17. Hub Operator and Security Manager CANNOT close incidents
+            RunTest("Transition Auth: Hub Operator and Security Manager cannot close incidents", () =>
+            {
+                var incidentRepo = new InMemoryIncidentRepository();
+                var sysRepo = new InMemoryLogisticsSystemRepositoryForImpact();
+                var tenantId = Guid.NewGuid();
+                var context = new IncidentMockTenantContext { TenantId = tenantId };
+
+                var system = new LogisticsSystem { Id = Guid.NewGuid(), TenantId = tenantId, Name = "Database Server", LifecycleStatus = SystemLifecycleStatus.Active };
+                sysRepo.Seed(system);
+
+                // Setup Hub Operator HttpContext
+                var hubHttp = new DefaultHttpContext();
+                hubHttp.Items["TrustedAccountType"] = AccountType.IAM;
+                hubHttp.Items["TrustedRoleCode"] = RoleCodes.HubOperator;
+                var hubAccessor = new TestHttpContextAccessor { HttpContext = hubHttp };
+                var hubService = new IncidentService(incidentRepo, sysRepo, null!, context, hubAccessor);
+
+                // Setup Security Manager HttpContext
+                var secHttp = new DefaultHttpContext();
+                secHttp.Items["TrustedAccountType"] = AccountType.IAM;
+                secHttp.Items["TrustedRoleCode"] = RoleCodes.SecurityManager;
+                var secAccessor = new TestHttpContextAccessor { HttpContext = secHttp };
+                var secService = new IncidentService(incidentRepo, sysRepo, null!, context, secAccessor);
+
+                // Setup Admin HttpContext
+                var adminHttp = new DefaultHttpContext();
+                adminHttp.Items["TrustedAccountType"] = AccountType.IAM;
+                adminHttp.Items["TrustedRoleCode"] = RoleCodes.Admin;
+                var adminAccessor = new TestHttpContextAccessor { HttpContext = adminHttp };
+                var adminService = new IncidentService(incidentRepo, sysRepo, null!, context, adminAccessor);
+
+                var (_, _, _, incident) = adminService.CreateAsync(new CreateIncidentDTO
+                {
+                    FailedSystemId = system.Id,
+                    Title = "DB Connection Pool Depleted",
+                    IncidentType = IncidentType.SystemOutage,
+                    Severity = IncidentSeverity.High
+                }).GetAwaiter().GetResult();
+
+                // Hub Operator transitions to Investigating -> Allowed
+                var hubInv = hubService.UpdateStatusAsync(incident!.Id, new UpdateIncidentStatusDTO { Status = IncidentStatus.Investigating }).GetAwaiter().GetResult();
+                if (!hubInv.Success) throw new Exception("Hub Operator should be allowed to transition to Investigating");
+
+                // Hub Operator attempts to Close -> FORBIDDEN
+                var hubClose = hubService.UpdateStatusAsync(incident.Id, new UpdateIncidentStatusDTO { Status = IncidentStatus.Closed }).GetAwaiter().GetResult();
+                if (hubClose.Success) throw new Exception("Hub Operator MUST NOT be allowed to close incident");
+                if (!hubClose.Forbidden) throw new Exception("Hub Operator closing incident must set Forbidden = true");
+
+                // Security Manager attempts to Close -> FORBIDDEN
+                var secClose = secService.UpdateStatusAsync(incident.Id, new UpdateIncidentStatusDTO { Status = IncidentStatus.Closed }).GetAwaiter().GetResult();
+                if (secClose.Success) throw new Exception("Security Manager MUST NOT be allowed to close incident");
+                if (!secClose.Forbidden) throw new Exception("Security Manager closing incident must set Forbidden = true");
+
+                // Admin attempts to Close -> Allowed
+                var adminClose = adminService.UpdateStatusAsync(incident.Id, new UpdateIncidentStatusDTO { Status = IncidentStatus.Closed }).GetAwaiter().GetResult();
+                if (!adminClose.Success) throw new Exception("Admin should be allowed to close incident");
+            });
+
+            // 18. Hub Operator and Security Manager CANNOT reopen resolved incidents
+            RunTest("Transition Auth: Hub Operator and Security Manager cannot reopen resolved incidents", () =>
+            {
+                var incidentRepo = new InMemoryIncidentRepository();
+                var sysRepo = new InMemoryLogisticsSystemRepositoryForImpact();
+                var tenantId = Guid.NewGuid();
+                var context = new IncidentMockTenantContext { TenantId = tenantId };
+
+                var system = new LogisticsSystem { Id = Guid.NewGuid(), TenantId = tenantId, Name = "Order Processing Node", LifecycleStatus = SystemLifecycleStatus.Active };
+                sysRepo.Seed(system);
+
+                var adminHttp = new DefaultHttpContext();
+                adminHttp.Items["TrustedAccountType"] = AccountType.IAM;
+                adminHttp.Items["TrustedRoleCode"] = RoleCodes.Admin;
+                var adminAccessor = new TestHttpContextAccessor { HttpContext = adminHttp };
+                var adminService = new IncidentService(incidentRepo, sysRepo, null!, context, adminAccessor);
+
+                var (_, _, _, incident) = adminService.CreateAsync(new CreateIncidentDTO
+                {
+                    FailedSystemId = system.Id,
+                    Title = "Order Queue Lag",
+                    IncidentType = IncidentType.NetworkDisruption,
+                    Severity = IncidentSeverity.Medium
+                }).GetAwaiter().GetResult();
+
+                // Transition to Resolved
+                var res = adminService.UpdateStatusAsync(incident!.Id, new UpdateIncidentStatusDTO { Status = IncidentStatus.Resolved }).GetAwaiter().GetResult();
+                if (!res.Success) throw new Exception("Failed to resolve incident");
+
+                // Hub Operator attempts to reopen back to Investigating -> FORBIDDEN
+                var hubHttp = new DefaultHttpContext();
+                hubHttp.Items["TrustedAccountType"] = AccountType.IAM;
+                hubHttp.Items["TrustedRoleCode"] = RoleCodes.HubOperator;
+                var hubService = new IncidentService(incidentRepo, sysRepo, null!, context, new TestHttpContextAccessor { HttpContext = hubHttp });
+
+                var hubReopen = hubService.UpdateStatusAsync(incident.Id, new UpdateIncidentStatusDTO { Status = IncidentStatus.Investigating }).GetAwaiter().GetResult();
+                if (hubReopen.Success) throw new Exception("Hub Operator MUST NOT be allowed to reopen resolved incident");
+                if (!hubReopen.Forbidden) throw new Exception("Reopen by Hub Operator must set Forbidden = true");
+
+                // Security Manager attempts to reopen back to Investigating -> FORBIDDEN
+                var secHttp = new DefaultHttpContext();
+                secHttp.Items["TrustedAccountType"] = AccountType.IAM;
+                secHttp.Items["TrustedRoleCode"] = RoleCodes.SecurityManager;
+                var secService = new IncidentService(incidentRepo, sysRepo, null!, context, new TestHttpContextAccessor { HttpContext = secHttp });
+
+                var secReopen = secService.UpdateStatusAsync(incident.Id, new UpdateIncidentStatusDTO { Status = IncidentStatus.Investigating }).GetAwaiter().GetResult();
+                if (secReopen.Success) throw new Exception("Security Manager MUST NOT be allowed to reopen resolved incident");
+                if (!secReopen.Forbidden) throw new Exception("Reopen by Security Manager must set Forbidden = true");
+
+                // Admin reopens -> Allowed
+                var adminReopen = adminService.UpdateStatusAsync(incident.Id, new UpdateIncidentStatusDTO { Status = IncidentStatus.Investigating }).GetAwaiter().GetResult();
+                if (!adminReopen.Success) throw new Exception("Admin should be allowed to reopen resolved incident");
+            });
+
+            // 19. Invalid lifecycle transitions rejected independently of authorization
+            RunTest("Transition Auth: Invalid lifecycle transitions are rejected independently of role authorization", () =>
+            {
+                var incidentRepo = new InMemoryIncidentRepository();
+                var sysRepo = new InMemoryLogisticsSystemRepositoryForImpact();
+                var tenantId = Guid.NewGuid();
+                var context = new IncidentMockTenantContext { TenantId = tenantId };
+
+                var system = new LogisticsSystem { Id = Guid.NewGuid(), TenantId = tenantId, Name = "Auth Server", LifecycleStatus = SystemLifecycleStatus.Active };
+                sysRepo.Seed(system);
+
+                var rootHttp = new DefaultHttpContext();
+                rootHttp.Items["TrustedAccountType"] = AccountType.Root;
+                rootHttp.Items["TrustedRoleCode"] = RoleCodes.Unassigned;
+                var rootService = new IncidentService(incidentRepo, sysRepo, null!, context, new TestHttpContextAccessor { HttpContext = rootHttp });
+
+                var (_, _, _, incident) = rootService.CreateAsync(new CreateIncidentDTO
+                {
+                    FailedSystemId = system.Id,
+                    Title = "Auth Token Latency",
+                    IncidentType = IncidentType.NetworkDisruption,
+                    Severity = IncidentSeverity.Low
+                }).GetAwaiter().GetResult();
+
+                // Close incident
+                var closeRes = rootService.UpdateStatusAsync(incident!.Id, new UpdateIncidentStatusDTO { Status = IncidentStatus.Closed }).GetAwaiter().GetResult();
+                if (!closeRes.Success) throw new Exception("Root should be able to close incident");
+
+                // Even Root cannot transition out of Closed! Closed is a terminal lifecycle state.
+                var invalidTransition = rootService.UpdateStatusAsync(incident.Id, new UpdateIncidentStatusDTO { Status = IncidentStatus.Open }).GetAwaiter().GetResult();
+                if (invalidTransition.Success) throw new Exception("Transition out of Closed must be rejected even for Root");
+                if (invalidTransition.Forbidden) throw new Exception("Closed terminal rejection is a lifecycle failure, not an authorization failure");
+            });
+
+            // 20. Investigation notes authorization and atomic audit logging
+            RunTest("Audit & Notes: Investigation notes authorization and atomic audit log persistence", () =>
+            {
+                var incidentRepo = new InMemoryIncidentRepository();
+                var sysRepo = new InMemoryLogisticsSystemRepositoryForImpact();
+                var tenantId = Guid.NewGuid();
+                var context = new IncidentMockTenantContext { TenantId = tenantId };
+
+                var system = new LogisticsSystem { Id = Guid.NewGuid(), TenantId = tenantId, Name = "Billing Node", LifecycleStatus = SystemLifecycleStatus.Active };
+                sysRepo.Seed(system);
+
+                // Root service
+                var rootHttp = new DefaultHttpContext();
+                rootHttp.Items["TrustedAccountType"] = AccountType.Root;
+                var rootService = new IncidentService(incidentRepo, sysRepo, null!, context, new TestHttpContextAccessor { HttpContext = rootHttp });
+
+                // Security Manager service
+                var secHttp = new DefaultHttpContext();
+                secHttp.Items["TrustedAccountType"] = AccountType.IAM;
+                secHttp.Items["TrustedRoleCode"] = RoleCodes.SecurityManager;
+                var secService = new IncidentService(incidentRepo, sysRepo, null!, context, new TestHttpContextAccessor { HttpContext = secHttp });
+
+                // Hub Operator service
+                var hubHttp = new DefaultHttpContext();
+                hubHttp.Items["TrustedAccountType"] = AccountType.IAM;
+                hubHttp.Items["TrustedRoleCode"] = RoleCodes.HubOperator;
+                var hubService = new IncidentService(incidentRepo, sysRepo, null!, context, new TestHttpContextAccessor { HttpContext = hubHttp });
+
+                // Unassigned service
+                var unassignedHttp = new DefaultHttpContext();
+                unassignedHttp.Items["TrustedAccountType"] = AccountType.IAM;
+                unassignedHttp.Items["TrustedRoleCode"] = RoleCodes.Unassigned;
+                var unassignedService = new IncidentService(incidentRepo, sysRepo, null!, context, new TestHttpContextAccessor { HttpContext = unassignedHttp });
+
+                var (_, _, _, incident) = rootService.CreateAsync(new CreateIncidentDTO
+                {
+                    FailedSystemId = system.Id,
+                    Title = "Billing Gateway Spike",
+                    IncidentType = IncidentType.NetworkDisruption,
+                    Severity = IncidentSeverity.High
+                }).GetAwaiter().GetResult();
+
+                // Security Manager can add notes
+                var secNote = secService.AddNoteAsync(incident!.Id, new AddIncidentNoteDTO { Note = "Security team inspecting packet anomalies." }).GetAwaiter().GetResult();
+                if (!secNote.Success) throw new Exception("Security Manager should be authorized to add investigation notes");
+
+                // Hub Operator CANNOT add notes
+                var hubNote = hubService.AddNoteAsync(incident.Id, new AddIncidentNoteDTO { Note = "Hub team attempt" }).GetAwaiter().GetResult();
+                if (hubNote.Success) throw new Exception("Hub Operator MUST NOT be authorized to add investigation notes");
+                if (!hubNote.Forbidden) throw new Exception("Hub Operator note add rejection must set Forbidden = true");
+
+                // Unassigned CANNOT add notes
+                var unNote = unassignedService.AddNoteAsync(incident.Id, new AddIncidentNoteDTO { Note = "Unassigned attempt" }).GetAwaiter().GetResult();
+                if (unNote.Success) throw new Exception("Unassigned user MUST NOT be authorized to add notes");
+
+                // Verify audit logs
+                var auditLogs = rootService.GetAuditLogsAsync(incident.Id).GetAwaiter().GetResult().ToList();
+                if (auditLogs.Count < 2) throw new Exception($"Expected at least 2 audit logs (CREATED + NOTE_ADDED), got {auditLogs.Count}");
+
+                var createdLog = auditLogs.FirstOrDefault(l => l.ActionType == "CREATED");
+                if (createdLog == null) throw new Exception("Missing CREATED audit log");
+                if (createdLog.TenantId != tenantId) throw new Exception("Audit log tenant ID mismatch");
+
+                var noteLog = auditLogs.FirstOrDefault(l => l.ActionType == "NOTE_ADDED");
+                if (noteLog == null) throw new Exception("Missing NOTE_ADDED audit log");
+                if (noteLog.Notes != "Security team inspecting packet anomalies.") throw new Exception("Note content mismatch in audit log");
             });
 
             Console.WriteLine("=================================================");

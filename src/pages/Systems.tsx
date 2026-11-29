@@ -220,8 +220,9 @@ export default function SystemsPage({ user, onNavigate }: SystemsPageProps) {
           <div
             style={{
               padding: '6px 12px',
+              borderRadius: '8px',
               border: '1px solid var(--ed-border)',
-              background: 'var(--ed-surface)',
+              background: 'var(--ed-bg-surface)',
               fontFamily: 'var(--ed-font-mono)',
               fontSize: '11px',
               color: 'var(--ed-text-muted)',
@@ -229,7 +230,7 @@ export default function SystemsPage({ user, onNavigate }: SystemsPageProps) {
               alignItems: 'center',
             }}
           >
-            [ READ-ONLY OPERATIONAL ACCESS ]
+            Read-Only Operational Access
           </div>
         )}
       </div>
@@ -239,7 +240,7 @@ export default function SystemsPage({ user, onNavigate }: SystemsPageProps) {
           className="ed-badge ed-badge-teal"
           style={{ width: '100%', padding: '10px 16px', marginBottom: '20px', boxSizing: 'border-box' }}
         >
-          [SUCCESS] {actionSuccess}
+          {actionSuccess}
         </div>
       )}
 
@@ -344,7 +345,7 @@ export default function SystemsPage({ user, onNavigate }: SystemsPageProps) {
                     className="ed-button ed-button-sm ed-button-primary"
                     onClick={() => onNavigate('ImpactAnalysis', selectedSystemForDetails.id)}
                   >
-                    [ BLAST RADIUS → ]
+                    Blast Radius →
                   </button>
                   {canManage && (
                     <button
@@ -352,7 +353,7 @@ export default function SystemsPage({ user, onNavigate }: SystemsPageProps) {
                       className="ed-button ed-button-sm"
                       onClick={() => handleOpenEdit(selectedSystemForDetails)}
                     >
-                      [ EDIT ]
+                      Edit
                     </button>
                   )}
                   <button
@@ -360,7 +361,7 @@ export default function SystemsPage({ user, onNavigate }: SystemsPageProps) {
                     className="ed-button ed-button-sm"
                     onClick={() => setSelectedSystemForDetails(null)}
                   >
-                    [ ✕ CLOSE ]
+                    Close ✕
                   </button>
                 </div>
               </div>
@@ -441,7 +442,7 @@ export default function SystemsPage({ user, onNavigate }: SystemsPageProps) {
                   setCritFilter('all')
                 }}
               >
-                [ RESET FILTERS ]
+                Reset Filters
               </button>
             </div>
           ) : (
@@ -517,7 +518,7 @@ export default function SystemsPage({ user, onNavigate }: SystemsPageProps) {
                             onClick={() => onNavigate('ImpactAnalysis', sys.id)}
                             title="Simulate blast radius"
                           >
-                            [ BLAST RADIUS → ]
+                            Blast Radius →
                           </button>
                           {canManage && (
                             <>
@@ -527,7 +528,7 @@ export default function SystemsPage({ user, onNavigate }: SystemsPageProps) {
                                 onClick={() => handleOpenEdit(sys)}
                                 title="Edit metadata"
                               >
-                                [ EDIT ]
+                                Edit
                               </button>
                               {sys.lifecycleStatus === SystemLifecycleStatus.Active && (
                                 <button
@@ -536,7 +537,7 @@ export default function SystemsPage({ user, onNavigate }: SystemsPageProps) {
                                   onClick={() => setDeactivatingId(sys.id)}
                                   title="Soft deactivate node"
                                 >
-                                  [ DEACTIVATE ]
+                                  Deactivate
                                 </button>
                               )}
                             </>
@@ -555,7 +556,7 @@ export default function SystemsPage({ user, onNavigate }: SystemsPageProps) {
       {/* Register System Modal */}
       <Modal
         isOpen={isRegisterOpen}
-        title="REGISTER LOGISTICS SYSTEM"
+        title="Register Logistics System"
         onClose={() => setIsRegisterOpen(false)}
         footer={
           <>
@@ -564,7 +565,7 @@ export default function SystemsPage({ user, onNavigate }: SystemsPageProps) {
               className="ed-button"
               onClick={() => setIsRegisterOpen(false)}
             >
-              [ CANCEL ]
+              Cancel
             </button>
             <button
               type="button"
@@ -572,7 +573,7 @@ export default function SystemsPage({ user, onNavigate }: SystemsPageProps) {
               disabled={submitting}
               onClick={handleRegisterSubmit}
             >
-              {submitting ? 'COMMITTING...' : '[ REGISTER SYSTEM ]'}
+              {submitting ? 'Registering...' : 'Register System'}
             </button>
           </>
         }
@@ -666,7 +667,7 @@ export default function SystemsPage({ user, onNavigate }: SystemsPageProps) {
       {/* Edit System Modal */}
       <Modal
         isOpen={Boolean(editingSystem)}
-        title={`EDIT SYSTEM: ${editingSystem?.name || ''}`}
+        title={`Edit System: ${editingSystem?.name || ''}`}
         onClose={() => setEditingSystem(null)}
         footer={
           <>
@@ -675,7 +676,7 @@ export default function SystemsPage({ user, onNavigate }: SystemsPageProps) {
               className="ed-button"
               onClick={() => setEditingSystem(null)}
             >
-              [ CANCEL ]
+              Cancel
             </button>
             <button
               type="button"
@@ -683,13 +684,13 @@ export default function SystemsPage({ user, onNavigate }: SystemsPageProps) {
               disabled={submitting}
               onClick={handleUpdateSubmit}
             >
-              {submitting ? 'SAVING...' : '[ SAVE CHANGES ]'}
+              {submitting ? 'Saving...' : 'Save Changes'}
             </button>
           </>
         }
       >
         <form onSubmit={handleUpdateSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          {formError && <div className="cc-form-error">[VALIDATION ERROR] {formError}</div>}
+          {formError && <div className="cc-form-error">{formError}</div>}
 
           <div className="cc-form-group">
             <label className="cc-form-label">SYSTEM NAME *</label>
@@ -774,7 +775,7 @@ export default function SystemsPage({ user, onNavigate }: SystemsPageProps) {
       {/* Deactivate Confirmation Modal */}
       <Modal
         isOpen={Boolean(deactivatingId)}
-        title="CONFIRM SYSTEM DEACTIVATION"
+        title="Confirm System Deactivation"
         onClose={() => setDeactivatingId(null)}
         footer={
           <>
@@ -783,7 +784,7 @@ export default function SystemsPage({ user, onNavigate }: SystemsPageProps) {
               className="ed-button"
               onClick={() => setDeactivatingId(null)}
             >
-              [ CANCEL ]
+              Cancel
             </button>
             <button
               type="button"
@@ -791,7 +792,7 @@ export default function SystemsPage({ user, onNavigate }: SystemsPageProps) {
               disabled={submitting}
               onClick={handleDeactivateConfirm}
             >
-              {submitting ? 'DEACTIVATING...' : '[ CONFIRM DEACTIVATION ]'}
+              {submitting ? 'Deactivating...' : 'Confirm Deactivation'}
             </button>
           </>
         }

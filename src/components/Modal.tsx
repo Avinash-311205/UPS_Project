@@ -21,6 +21,20 @@ export default function Modal({ isOpen, title, onClose, children, footer }: Moda
             className="cc-button cc-button-sm"
             onClick={onClose}
             aria-label="Close dialog"
+            style={{
+              width: 28,
+              height: 28,
+              padding: 0,
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: '#222222',
+              border: '1px solid #444444',
+              color: '#FFFFFF',
+              fontSize: '13px',
+              cursor: 'pointer',
+            }}
           >
             ✕
           </button>

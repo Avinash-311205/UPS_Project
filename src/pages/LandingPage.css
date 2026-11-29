@@ -1,0 +1,299 @@
+/* ==========================================================================
+   RESILIENCEX — OPERATIONAL RESILIENCE & INTELLIGENCE LANDING PAGE
+   High-Contrast Industrial Palette: Pitch Black, Carbon, Signal Yellow, Pure White
+   ========================================================================== */
+
+:root {
+  --rx-pitch: #000000;
+  --rx-carbon: #111111;
+  --rx-carbon-border: #222222;
+  --rx-signal: #FFD400;
+  --rx-signal-hover: #F2C600;
+  --rx-surface: #F7F7F7;
+  --rx-border-light: #E2E2E2;
+  --rx-border-strong: #000000;
+  --rx-text-dark: #000000;
+  --rx-text-muted: #666666;
+  --rx-text-subtle: #888888;
+}
+
+.rx-landing-page {
+  background-color: #FFFFFF;
+  color: var(--rx-pitch);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  line-height: 1.5;
+}
+
+/* Typography Helpers */
+.rx-landing-page .font-display {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+}
+
+.rx-landing-page .font-mono {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.rx-landing-page .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Operational Dependency Graph SVG Styling */
+.rx-landing-page .dep-edge {
+  stroke: #BDBDBD;
+  stroke-width: 2;
+  fill: none;
+  transition: stroke 0.25s ease, stroke-width 0.25s ease, opacity 0.25s ease;
+}
+
+.rx-landing-page .dep-edge.edge-active {
+  stroke: #000000;
+  stroke-width: 2.8;
+}
+
+.rx-landing-page .dep-edge.edge-impact {
+  stroke: #DC2626;
+  stroke-width: 2.8;
+  stroke-dasharray: 6 4;
+  animation: rxFlowDash 1.4s linear infinite;
+}
+
+@keyframes rxFlowDash {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
+.rx-landing-page .sys-node {
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.rx-landing-page .sys-node:hover .node-box {
+  stroke: #FFD400;
+  stroke-width: 2.5;
+}
+
+/* Toast Styling */
+.rx-toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 100;
+  background-color: var(--rx-pitch);
+  color: #FFFFFF;
+  border-left: 4px solid var(--rx-signal);
+  padding: 12px 18px;
+  border-radius: 6px;
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 380px;
+  transform: translateY(140%);
+  opacity: 0;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s ease;
+  pointer-events: none;
+}
+
+.rx-toast.show {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Modal Backdrop */
+.rx-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background-color: rgba(0, 0, 0, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  backdrop-filter: blur(4px);
+  animation: rxFadeIn 0.2s ease;
+}
+
+@keyframes rxFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.rx-modal-card {
+  width: 100%;
+  max-width: 480px;
+  background: #FFFFFF;
+  border: 2px solid var(--rx-pitch);
+  border-radius: 10px;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+  animation: rxScaleUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes rxScaleUp {
+  from { transform: scale(0.96); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* Utility layout styles ensuring standard behavior without Tailwind CDN */
+.rx-landing-page * {
+  box-sizing: border-box;
+}
+
+.rx-landing-page a {
+  text-decoration: none;
+  color: inherit;
+}
+
+.rx-landing-page button {
+  cursor: pointer;
+  border: none;
+  background: none;
+  font-family: inherit;
+}
+
+/* Hero and Card Shadows */
+.rx-shadow-pitch {
+  box-shadow: 6px 6px 0px #000000;
+}
+
+.rx-shadow-signal {
+  box-shadow: 6px 6px 0px #FFD400;
+}
+
+/* ==========================================================================
+   "Navbar Toggle" BUTTON
+   ========================================================================== */
+.rx-nav-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px;
+  font-size: 14px;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+  font-weight: 500;
+  color: #D4D4D4;
+  cursor: pointer;
+  background: transparent;
+  text-decoration: none;
+}
+
+.rx-nav-pill:hover {
+  background-color: var(--rx-signal);
+  color: var(--rx-pitch);
+  border-color: var(--rx-signal);
+  font-weight: 600;
+}
+
+.rx-nav-pill.active {
+  background-color: var(--rx-signal) !important;
+  color: var(--rx-pitch) !important;
+  border-color: var(--rx-signal) !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+/* ==========================================================================
+   "Discoverx" BUTTON ("Discover How It Works")
+   ========================================================================== */
+.rx-btn-discover {
+  background-color: var(--rx-signal);
+  color: var(--rx-pitch);
+  font-weight: 700;
+  font-size: 14px;
+  padding: 12px 20px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.rx-btn-discover:hover {
+  background-color: var(--rx-signal-hover);
+}
+
+/* ==========================================================================
+   "Explore ResilienceX" BUTTON
+   ========================================================================== */
+.rx-btn-explore {
+  background-color: var(--rx-signal);
+  color: var(--rx-pitch);
+  font-weight: 700;
+  font-size: 14px;
+  padding: 12px 20px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.rx-btn-explore:hover {
+  background-color: var(--rx-signal-hover);
+}
+
+/* ==========================================================================
+   "Get Started" BUTTON
+   ========================================================================== */
+.rx-btn-get-started {
+  padding: 8px 16px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 700;
+  background-color: var(--rx-signal);
+  color: var(--rx-pitch);
+  border: 1px solid var(--rx-signal);
+  transition: background-color 0.2s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+
+.rx-btn-get-started:hover {
+  background-color: var(--rx-signal-hover);
+}
+
+/* ==========================================================================
+   "Explore Platform" BUTTON
+   ========================================================================== */
+.rx-btn-explore-platform {
+  padding: 8px 16px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  background-color: var(--rx-carbon);
+  color: #FFFFFF;
+  border: 1px solid #404040;
+  transition: background-color 0.2s ease;
+  text-decoration: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+
+.rx-btn-explore-platform:hover {
+  background-color: #262626;
+}
+
+/* Scroll smooth */
+html {
+  scroll-behavior: smooth;
+}

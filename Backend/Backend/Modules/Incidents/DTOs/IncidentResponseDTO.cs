@@ -32,5 +32,7 @@ namespace Backend.Modules.Incidents.DTOs
         public DateTime? UpdatedAt { get; set; }
 
         public DateTime? ResolvedAt { get; set; }
+
+        public int ConcurrencyVersion { get; set; }
     }
 }

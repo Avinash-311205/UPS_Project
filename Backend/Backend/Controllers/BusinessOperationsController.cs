@@ -23,6 +23,7 @@ namespace Backend.Controllers
         /// By default, only active operations are returned. Set includeInactive=true to include deactivated ones.
         /// </summary>
         [HttpGet]
+        [Authorize(Policy = "CanViewOperations")]
         [ProducesResponseType(typeof(ResponseDTO<IEnumerable<BusinessOperationResponseDTO>>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> GetAll(
@@ -42,6 +43,7 @@ namespace Backend.Controllers
         /// Retrieves a specific business operation by ID for the authenticated tenant.
         /// </summary>
         [HttpGet("{id:guid}")]
+        [Authorize(Policy = "CanViewOperations")]
         [ProducesResponseType(typeof(ResponseDTO<BusinessOperationResponseDTO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ResponseDTO<BusinessOperationResponseDTO>), StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -71,6 +73,7 @@ namespace Backend.Controllers
         /// TenantId is automatically determined from the security context and cannot be overridden.
         /// </summary>
         [HttpPost]
+        [Authorize(Policy = "CanManageOperations")]
         [ProducesResponseType(typeof(ResponseDTO<BusinessOperationResponseDTO>), StatusCodes.Status201Created)]
         [ProducesResponseType(typeof(ResponseDTO<BusinessOperationResponseDTO>), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ResponseDTO<BusinessOperationResponseDTO>), StatusCodes.Status409Conflict)]
@@ -123,6 +126,7 @@ namespace Backend.Controllers
         /// Updates an existing business operation within the authenticated tenant.
         /// </summary>
         [HttpPut("{id:guid}")]
+        [Authorize(Policy = "CanManageOperations")]
         [ProducesResponseType(typeof(ResponseDTO<BusinessOperationResponseDTO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ResponseDTO<BusinessOperationResponseDTO>), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ResponseDTO<BusinessOperationResponseDTO>), StatusCodes.Status404NotFound)]
@@ -187,6 +191,7 @@ namespace Backend.Controllers
         /// Preserves the record in the database for impact analysis, incident management, and audit tracking.
         /// </summary>
         [HttpDelete("{id:guid}")]
+        [Authorize(Policy = "CanManageOperations")]
         [ProducesResponseType(typeof(ResponseDTO<bool>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ResponseDTO<bool>), StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -226,6 +231,7 @@ namespace Backend.Controllers
         /// Both must belong to the authenticated tenant. Inactive systems cannot be assigned.
         /// </summary>
         [HttpPost("{id:guid}/systems/{systemId:guid}")]
+        [Authorize(Policy = "CanManageOperations")]
         [ProducesResponseType(typeof(ResponseDTO<SystemBusinessOperationResponseDTO>), StatusCodes.Status201Created)]
         [ProducesResponseType(typeof(ResponseDTO<SystemBusinessOperationResponseDTO>), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ResponseDTO<SystemBusinessOperationResponseDTO>), StatusCodes.Status404NotFound)]
@@ -280,6 +286,7 @@ namespace Backend.Controllers
         /// Only the relationship record is deleted; neither the system nor the operation is deleted.
         /// </summary>
         [HttpDelete("{id:guid}/systems/{systemId:guid}")]
+        [Authorize(Policy = "CanManageOperations")]
         [ProducesResponseType(typeof(ResponseDTO<bool>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ResponseDTO<bool>), StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -321,6 +328,7 @@ namespace Backend.Controllers
         /// Retrieves all logistics systems that support a specific business operation.
         /// </summary>
         [HttpGet("{id:guid}/systems")]
+        [Authorize(Policy = "CanViewOperations")]
         [ProducesResponseType(typeof(ResponseDTO<IEnumerable<SystemBusinessOperationResponseDTO>>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ResponseDTO<IEnumerable<SystemBusinessOperationResponseDTO>>), StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -359,6 +367,7 @@ namespace Backend.Controllers
         /// Retrieves all business operations supported by a specific logistics system.
         /// </summary>
         [HttpGet("by-system/{systemId:guid}")]
+        [Authorize(Policy = "CanViewOperations")]
         [ProducesResponseType(typeof(ResponseDTO<IEnumerable<SystemBusinessOperationResponseDTO>>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ResponseDTO<IEnumerable<SystemBusinessOperationResponseDTO>>), StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]

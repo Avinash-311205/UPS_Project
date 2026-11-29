@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ResilienceX — Logistics Operational Resilience &amp; Intelligence</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            pitch: '#000000',
+            carbon: '#111111',
+            signal: '#FFD400',
+            signalHover: '#F2C600',
+            surface: '#F7F7F7',
+            borderLight: '#E2E2E2'
+          },
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: Inter, Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Enterprise base typography & subtle grid/network styling */
+    body {
+      background-color: #FFFFFF;
+      color: #000000;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Operational Dependency Graph SVG Styling */
+    .dep-edge {
+      stroke: #BDBDBD;
+      stroke-width: 2;
+      fill: none;
+      transition: stroke 0.25s ease, stroke-width 0.25s ease, opacity 0.25s ease;
+    }
+
+    .dep-edge.edge-active {
+      stroke: #000000;
+      stroke-width: 2.8;
+    }
+
+    .dep-edge.edge-impact {
+      stroke: #DC2626;
+      stroke-width: 2.8;
+      stroke-dasharray: 6 4;
+      animation: flowDash 1.4s linear infinite;
+    }
+
+    @keyframes flowDash {
+      to {
+        stroke-dashoffset: -20;
+      }
+    }
+
+    .sys-node {
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+
+    .sys-node:hover .node-box {
+      stroke: #FFD400;
+      stroke-width: 2.5;
+    }
+
+    /* Smooth Toast Transition */
+    #toast {
+      transform: translateY(130%);
+      opacity: 0;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    #toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-white text-pitch overflow-x-hidden">
+
+  <!-- ========================================================================
+       1. PITCH-BLACK GLOBAL NAVIGATION BAR
+       ======================================================================== -->
+  <header class="sticky top-0 z-40 bg-pitch text-white border-b-4 border-signal">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-4">
+        <!-- Brand Mark -->
+        <a href="#home" class="flex items-center gap-3 text-left focus:outline-none group shrink-0">
+          <div class="w-9 h-9 rounded bg-signal text-pitch flex items-center justify-center font-display font-extrabold text-lg tracking-tighter">
+            RX
+          </div>
+          <div class="leading-tight">
+            <div class="font-display font-extrabold text-lg tracking-tight text-white">
+              RESILIENCE<span class="text-signal">X</span>
+            </div>
+            <div class="text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-400">
+              Operational Resilience
+            </div>
+          </div>
+        </a>
+
+        <!-- Desktop Navigation Links -->
+        <nav class="hidden lg:flex items-center h-full gap-1" aria-label="Main Navigation">
+          <a href="#home" class="h-full inline-flex items-center px-3.5 text-sm font-semibold border-b-2 border-signal text-signal transition-colors">
+            Home
+          </a>
+          <a href="#platform" class="h-full inline-flex items-center px-3.5 text-sm font-medium border-b-2 border-transparent text-neutral-300 hover:text-white transition-colors">
+            Platform
+          </a>
+          <a href="#capabilities" class="h-full inline-flex items-center px-3.5 text-sm font-medium border-b-2 border-transparent text-neutral-300 hover:text-white transition-colors">
+            Capabilities
+          </a>
+          <a href="#how-it-works" class="h-full inline-flex items-center px-3.5 text-sm font-medium border-b-2 border-transparent text-neutral-300 hover:text-white transition-colors">
+            How It Works
+          </a>
+          <a href="#about" class="h-full inline-flex items-center px-3.5 text-sm font-medium border-b-2 border-transparent text-neutral-300 hover:text-white transition-colors">
+            About
+          </a>
+          <button onclick="openAuthModal('signin')" class="h-full inline-flex items-center px-3.5 text-sm font-medium border-b-2 border-transparent text-neutral-300 hover:text-signal transition-colors">
+            Sign In
+          </button>
+        </nav>
+
+        <!-- Right Action CTAs -->
+        <div class="hidden sm:flex items-center gap-2.5 shrink-0">
+          <a href="#platform" class="px-3.5 py-2 rounded text-xs font-semibold bg-carbon hover:bg-neutral-800 text-white border border-neutral-700 transition-colors">
+            Explore Platform
+          </a>
+          <button onclick="openAuthModal('register')" class="px-4 py-2 rounded text-xs font-bold bg-signal hover:bg-signalHover text-pitch transition-colors">
+            Get Started
+          </button>
+        </div>
+
+        <!-- Mobile Menu Toggle -->
+        <button id="mobile-menu-btn" onclick="toggleMobileMenu()" aria-label="Toggle Menu" class="lg:hidden p-2 rounded bg-carbon border border-neutral-800 text-white hover:text-signal">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Mobile Navigation Drawer -->
+      <div id="mobile-nav" class="hidden lg:hidden pb-4 pt-2 border-t border-neutral-800 space-y-2">
+        <div class="grid grid-cols-2 gap-2">
+          <a href="#home" onclick="toggleMobileMenu()" class="px-3 py-2 rounded text-xs font-bold bg-signal text-pitch">Home</a>
+          <a href="#platform" onclick="toggleMobileMenu()" class="px-3 py-2 rounded text-xs font-semibold bg-carbon text-neutral-200">Platform</a>
+          <a href="#capabilities" onclick="toggleMobileMenu()" class="px-3 py-2 rounded text-xs font-semibold bg-carbon text-neutral-200">Capabilities</a>
+          <a href="#how-it-works" onclick="toggleMobileMenu()" class="px-3 py-2 rounded text-xs font-semibold bg-carbon text-neutral-200">How It Works</a>
+          <a href="#about" onclick="toggleMobileMenu()" class="px-3 py-2 rounded text-xs font-semibold bg-carbon text-neutral-200">About</a>
+          <button onclick="toggleMobileMenu(); openAuthModal('signin')" class="px-3 py-2 rounded text-xs font-semibold bg-carbon text-neutral-200 text-left">Sign In</button>
+        </div>
+        <div class="flex items-center gap-2 pt-2">
+          <a href="#platform" onclick="toggleMobileMenu()" class="flex-1 text-center px-3 py-2 rounded text-xs font-semibold border border-neutral-700 text-white">Explore Platform</a>
+          <button onclick="toggleMobileMenu(); openAuthModal('register')" class="flex-1 px-3 py-2 rounded text-xs font-bold bg-signal text-pitch">Get Started</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    <!-- ======================================================================
+         2. HERO SECTION
+         ====================================================================== -->
+    <section id="home" class="bg-surface border-b border-borderLight">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <!-- Left Column: Core Positioning & CTAs -->
+          <div class="lg:col-span-6 space-y-6">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded bg-pitch text-signal text-[11px] font-bold uppercase tracking-[0.14em]">
+              <span class="w-2 h-2 rounded-full bg-signal"></span>
+              <span>LOGISTICS OPERATIONAL RESILIENCE</span>
+            </div>
+
+            <h1 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl tracking-tight text-pitch leading-[1.12]">
+              Your Operations Are Connected. Your Resilience Should Be Too.
+            </h1>
+
+            <div class="space-y-3 text-sm sm:text-base text-neutral-700 leading-relaxed">
+              <p>
+                Modern logistics operations depend on interconnected systems, from Transportation Management Systems and Warehouse Management Systems to EDI, telematics, and yard management.
+              </p>
+              <p>
+                When one system experiences a disruption, the consequences can extend across multiple business operations.
+              </p>
+              <p class="font-medium text-pitch">
+                ResilienceX helps you visualize these dependencies, understand cascading impacts, coordinate incident response, and manage operational recovery — all from one centralized platform.
+              </p>
+            </div>
+
+            <!-- Hero CTAs -->
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <a href="#platform" class="px-5 py-3 rounded-md bg-signal hover:bg-signalHover text-pitch font-bold text-sm border border-pitch/15 shadow-sm transition-colors inline-flex items-center gap-2">
+                <span>Explore ResilienceX</span>
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+              </a>
+              <a href="#how-it-works" class="px-5 py-3 rounded-md bg-pitch hover:bg-neutral-800 text-white font-semibold text-sm transition-colors">
+                Discover How It Works
+              </a>
+            </div>
+
+            <!-- Supporting Keywords Strip -->
+            <div class="pt-4 border-t border-borderLight">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-neutral-500 mb-2.5">
+                See the impact. Understand the dependencies. Stay resilient.
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <span class="px-3 py-1 rounded bg-white border border-borderLight text-xs font-semibold text-pitch">Operational Visibility</span>
+                <span class="px-3 py-1 rounded bg-white border border-borderLight text-xs font-semibold text-pitch">Dependency Intelligence</span>
+                <span class="px-3 py-1 rounded bg-white border border-borderLight text-xs font-semibold text-pitch">Incident Coordination</span>
+                <span class="px-3 py-1 rounded bg-white border border-borderLight text-xs font-semibold text-pitch">Business Impact Analysis</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Interactive Operational Dependency Network Visual -->
+          <div class="lg:col-span-6">
+            <div class="bg-white border border-borderLight rounded-lg shadow-sm overflow-hidden">
+              <!-- Panel Header -->
+              <div class="px-4 py-3 bg-pitch text-white flex flex-wrap items-center justify-between gap-2 border-b-2 border-signal">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-signal"></span>
+                  <span class="font-display font-bold text-xs uppercase tracking-wider">Operational Dependency Graph</span>
+                </div>
+                <div class="flex items-center gap-3 text-[11px] font-medium text-neutral-300">
+                  <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-white"></span> Operational</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-red-500"></span> Disruption</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-signal"></span> Impacted Op</span>
+                </div>
+              </div>
+
+              <!-- Interactive SVG Network -->
+              <div class="p-4 bg-surface">
+                <svg viewBox="0 0 600 320" class="w-full h-auto block bg-white border border-borderLight rounded" aria-label="Interconnected Logistics Systems and Business Operations">
+                  <!-- Subtle Background Grid -->
+                  <g stroke="#EFEFEF" stroke-width="1">
+                    <line x1="0" y1="80" x2="600" y2="80" />
+                    <line x1="0" y1="160" x2="600" y2="160" />
+                    <line x1="0" y1="240" x2="600" y2="240" />
+                    <line x1="200" y1="0" x2="200" y2="320" />
+                    <line x1="400" y1="0" x2="400" y2="320" />
+                  </g>
+
+                  <!-- Column Labels -->
+                  <text x="85" y="24" text-anchor="middle" fill="#737373" font-size="9.5" font-weight="700" letter-spacing="0.08em">CORE SYSTEMS</text>
+                  <text x="300" y="24" text-anchor="middle" fill="#737373" font-size="9.5" font-weight="700" letter-spacing="0.08em">CONNECTED SYSTEMS</text>
+                  <text x="510" y="24" text-anchor="middle" fill="#737373" font-size="9.5" font-weight="700" letter-spacing="0.08em">BUSINESS OPERATIONS</text>
+
+                  <!-- Dependency Edges -->
+                  <g id="hero-edges">
+                    <!-- WMS -> EDI -->
+                    <path id="edge-wms-edi" class="dep-edge edge-impact" d="M 150 92 C 195 92, 195 78, 235 78" />
+                    <!-- WMS -> YMS -->
+                    <path id="edge-wms-yms" class="dep-edge edge-impact" d="M 150 92 C 195 92, 195 162, 235 162" />
+                    <!-- TMS -> EDI -->
+                    <path id="edge-tms-edi" class="dep-edge" d="M 150 185 C 195 185, 195 78, 235 78" />
+                    <!-- TMS -> Telematics -->
+                    <path id="edge-tms-tel" class="dep-edge" d="M 150 185 C 195 185, 195 246, 235 246" />
+                    <!-- EDI -> Order Fulfillment -->
+                    <path id="edge-edi-ord" class="dep-edge edge-impact" d="M 365 78 C 405 78, 405 88, 435 88" />
+                    <!-- YMS -> Dock & Yard Ops -->
+                    <path id="edge-yms-dock" class="dep-edge edge-impact" d="M 365 162 C 405 162, 405 168, 435 168" />
+                    <!-- Telematics -> Fleet Dispatch -->
+                    <path id="edge-tel-flt" class="dep-edge" d="M 365 246 C 405 246, 405 248, 435 248" />
+                  </g>
+
+                  <!-- Node: WMS (Incident Highlighted) -->
+                  <g class="sys-node" onclick="inspectHeroNode('WMS', 'Warehouse Management System', 'Incident Active · Downstream dependencies traced to EDI, YMS, Order Fulfillment, and Dock Scheduling.', ['edge-wms-edi', 'edge-wms-yms', 'edge-edi-ord', 'edge-yms-dock'], true)">
+                    <rect class="node-box" x="22" y="64" width="128" height="56" rx="5" fill="#FEF2F2" stroke="#DC2626" stroke-width="2" />
+                    <circle cx="36" cy="80" r="4" fill="#DC2626" />
+                    <text x="46" y="84" fill="#991B1B" font-size="10.5" font-weight="800">WMS</text>
+                    <text x="32" y="102" fill="#404040" font-size="9" font-weight="600">Warehouse Mgmt</text>
+                    <rect x="96" y="70" width="46" height="14" rx="2" fill="#DC2626" />
+                    <text x="119" y="80" text-anchor="middle" fill="#FFFFFF" font-size="7.5" font-weight="700">INCIDENT</text>
+                  </g>
+
+                  <!-- Node: TMS -->
+                  <g class="sys-node" onclick="inspectHeroNode('TMS', 'Transportation Management System', 'Operational · Connected to EDI messaging and Fleet Telematics for shipment routing.', ['edge-tms-edi', 'edge-tms-tel', 'edge-tel-flt'], false)">
+                    <rect class="node-box" x="22" y="157" width="128" height="56" rx="5" fill="#FFFFFF" stroke="#000000" stroke-width="1.8" />
+                    <circle cx="36" cy="173" r="4" fill="#000000" />
+                    <text x="46" y="177" fill="#000000" font-size="10.5" font-weight="800">TMS</text>
+                    <text x="32" y="195" fill="#525252" font-size="9" font-weight="500">Transport Mgmt</text>
+                  </g>
+
+                  <!-- Node: EDI -->
+                  <g class="sys-node" onclick="inspectHeroNode('EDI', 'Electronic Data Interchange', 'Dependent System · Exchanges order & shipping notices between WMS, TMS, and Order Fulfillment.', ['edge-wms-edi', 'edge-tms-edi', 'edge-edi-ord'], true)">
+                    <rect class="node-box" x="235" y="52" width="130" height="52" rx="5" fill="#FFFFFF" stroke="#000000" stroke-width="1.8" />
+                    <circle cx="249" cy="68" r="4" fill="#FFD400" stroke="#000000" stroke-width="1" />
+                    <text x="259" y="72" fill="#000000" font-size="10.5" font-weight="800">EDI Gateway</text>
+                    <text x="245" y="90" fill="#525252" font-size="9">Partner Messaging</text>
+                  </g>
+
+                  <!-- Node: YMS -->
+                  <g class="sys-node" onclick="inspectHeroNode('YMS', 'Yard Management System', 'Dependent System · Relies on WMS allocation feeds to coordinate dock doors and trailer movements.', ['edge-wms-yms', 'edge-yms-dock'], true)">
+                    <rect class="node-box" x="235" y="136" width="130" height="52" rx="5" fill="#FFFFFF" stroke="#000000" stroke-width="1.8" />
+                    <circle cx="249" cy="152" r="4" fill="#FFD400" stroke="#000000" stroke-width="1" />
+                    <text x="259" y="156" fill="#000000" font-size="10.5" font-weight="800">YMS</text>
+                    <text x="245" y="174" fill="#525252" font-size="9">Yard Management</text>
+                  </g>
+
+                  <!-- Node: Telematics -->
+                  <g class="sys-node" onclick="inspectHeroNode('TEL', 'Telematics Platform', 'Operational · Provides fleet status and routing telemetry for Carrier Dispatch operations.', ['edge-tms-tel', 'edge-tel-flt'], false)">
+                    <rect class="node-box" x="235" y="220" width="130" height="52" rx="5" fill="#FFFFFF" stroke="#000000" stroke-width="1.8" />
+                    <circle cx="249" cy="236" r="4" fill="#000000" />
+                    <text x="259" y="240" fill="#000000" font-size="10.5" font-weight="800">Telematics</text>
+                    <text x="245" y="258" fill="#525252" font-size="9">Fleet Tracking</text>
+                  </g>
+
+                  <!-- Business Operation 1: Order Fulfillment -->
+                  <g class="sys-node" onclick="inspectHeroNode('OP-01', 'Order Fulfillment', 'Impacted Business Operation · Depends on WMS inventory accuracy and EDI order confirmation.', ['edge-wms-edi', 'edge-edi-ord'], true)">
+                    <rect class="node-box" x="435" y="62" width="145" height="52" rx="5" fill="#000000" stroke="#FFD400" stroke-width="2" />
+                    <text x="448" y="83" fill="#FFD400" font-size="10" font-weight="800">Order Fulfillment</text>
+                    <text x="448" y="99" fill="#E5E5E5" font-size="8.5">Impact Analysis Active</text>
+                  </g>
+
+                  <!-- Business Operation 2: Dock Scheduling -->
+                  <g class="sys-node" onclick="inspectHeroNode('OP-02', 'Dock &amp; Yard Dispatch', 'Impacted Business Operation · Depends on YMS and WMS staging availability.', ['edge-wms-yms', 'edge-yms-dock'], true)">
+                    <rect class="node-box" x="435" y="142" width="145" height="52" rx="5" fill="#000000" stroke="#FFD400" stroke-width="2" />
+                    <text x="448" y="163" fill="#FFD400" font-size="10" font-weight="800">Dock Scheduling</text>
+                    <text x="448" y="179" fill="#E5E5E5" font-size="8.5">Downstream Dependency</text>
+                  </g>
+
+                  <!-- Business Operation 3: Fleet Dispatch -->
+                  <g class="sys-node" onclick="inspectHeroNode('OP-03', 'Carrier Dispatch', 'Operational Business Activity · Supported by TMS and Telematics with no direct WMS outage impact.', ['edge-tms-tel', 'edge-tel-flt'], false)">
+                    <rect class="node-box" x="435" y="222" width="145" height="52" rx="5" fill="#FFFFFF" stroke="#000000" stroke-width="1.8" />
+                    <text x="448" y="243" fill="#000000" font-size="10" font-weight="800">Carrier Dispatch</text>
+                    <text x="448" y="259" fill="#525252" font-size="8.5">Nominal Operations</text>
+                  </g>
+                </svg>
+
+                <!-- Selected Node Inspector Bar -->
+                <div class="mt-3 px-3.5 py-2.5 rounded bg-pitch text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5">
+                    <span id="hero-node-badge" class="px-2 py-0.5 rounded bg-signal text-pitch font-mono font-bold text-[11px] shrink-0">WMS</span>
+                    <span id="hero-node-title" class="text-xs font-bold">Warehouse Management System</span>
+                  </div>
+                  <span id="hero-node-desc" class="text-[11px] text-neutral-300">Click any node above to inspect upstream &amp; downstream dependencies.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         3. PROBLEM STATEMENT SECTION
+         ====================================================================== -->
+    <section class="bg-white py-16 lg:py-20 border-b border-borderLight">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-3xl">
+          <div class="text-xs font-bold uppercase tracking-[0.14em] text-neutral-500 mb-2">
+            The Operational Challenge
+          </div>
+          <h2 class="font-display font-extrabold text-2xl sm:text-3xl lg:text-4xl tracking-tight text-pitch">
+            When One System Fails, The Entire Operation Can Feel It.
+          </h2>
+          <p class="mt-4 text-sm sm:text-base text-neutral-600 leading-relaxed">
+            Logistics ecosystems are built on interconnected technologies. A disruption in one system can create unexpected consequences across departments, workflows, and critical business operations. Yet organizations often lack a unified view of how these systems depend on one another.
+          </p>
+        </div>
+
+        <!-- Three Problem Cards -->
+        <div class="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6">
+          <!-- Card 1 -->
+          <div class="bg-surface border border-borderLight rounded-lg p-6 border-t-4 border-t-pitch flex flex-col justify-between">
+            <div>
+              <div class="w-10 h-10 rounded bg-pitch text-signal flex items-center justify-center mb-4">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+              </div>
+              <h3 class="font-display font-bold text-lg text-pitch">Fragmented Operational Visibility</h3>
+              <p class="mt-2.5 text-sm text-neutral-600 leading-relaxed">
+                Critical operational information is distributed across multiple systems and teams, making it difficult to understand the overall impact of a disruption.
+              </p>
+            </div>
+          </div>
+
+          <!-- Card 2 -->
+          <div class="bg-surface border border-borderLight rounded-lg p-6 border-t-4 border-t-signal flex flex-col justify-between">
+            <div>
+              <div class="w-10 h-10 rounded bg-signal text-pitch flex items-center justify-center mb-4">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+              </div>
+              <h3 class="font-display font-bold text-lg text-pitch">Hidden System Dependencies</h3>
+              <p class="mt-2.5 text-sm text-neutral-600 leading-relaxed">
+                A failure in one application or infrastructure component may affect several downstream systems and business operations. Without dependency visibility, these relationships are difficult to identify.
+              </p>
+            </div>
+          </div>
+
+          <!-- Card 3 -->
+          <div class="bg-surface border border-borderLight rounded-lg p-6 border-t-4 border-t-pitch flex flex-col justify-between">
+            <div>
+              <div class="w-10 h-10 rounded bg-pitch text-signal flex items-center justify-center mb-4">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+              </div>
+              <h3 class="font-display font-bold text-lg text-pitch">Uncoordinated Incident Response</h3>
+              <p class="mt-2.5 text-sm text-neutral-600 leading-relaxed">
+                When disruptions occur, teams need to understand what is affected, prioritize their response, coordinate actions, and track recovery without relying on fragmented information.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Closing Statement Banner -->
+        <div class="mt-10 p-5 sm:p-6 rounded-lg bg-pitch text-white border-l-4 border-signal flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <p class="font-display font-semibold text-base sm:text-lg text-white">
+            Operational resilience requires more than knowing that something failed. It requires understanding what that failure means for the business.
+          </p>
+          <a href="#platform" class="px-4 py-2 rounded bg-signal hover:bg-signalHover text-pitch font-bold text-xs uppercase tracking-wider whitespace-nowrap self-start sm:self-center transition-colors">
+            See The Solution
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         4. SOLUTION SECTION (#platform)
+         ====================================================================== -->
+    <section id="platform" class="bg-surface py-16 lg:py-20 border-b border-borderLight">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-3xl">
+          <span class="inline-block px-2.5 py-0.5 rounded bg-signal text-pitch font-bold text-xs uppercase tracking-wider mb-3">
+            The Platform
+          </span>
+          <h2 class="font-display font-extrabold text-2xl sm:text-3xl lg:text-4xl tracking-tight text-pitch">
+            Introducing ResilienceX
+          </h2>
+          <p class="mt-2 font-display font-semibold text-lg text-neutral-800">
+            From isolated disruptions to connected operational intelligence.
+          </p>
+          <p class="mt-3 text-sm sm:text-base text-neutral-600 leading-relaxed">
+            ResilienceX provides a centralized operational resilience environment that connects technology dependencies with business operations. By combining dependency mapping, impact analysis, and incident management, ResilienceX helps teams move from simply detecting disruptions to understanding their consequences and coordinating an effective response.
+          </p>
+        </div>
+
+        <!-- Four Core Capabilities -->
+        <div class="mt-10 grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- 01 -->
+          <div class="bg-white border border-borderLight rounded-lg p-6 shadow-sm">
+            <div class="flex items-center gap-3 mb-3">
+              <span class="px-2.5 py-1 rounded bg-pitch text-signal font-mono font-bold text-xs">01</span>
+              <h3 class="font-display font-bold text-lg text-pitch">Operational System Visibility</h3>
+            </div>
+            <p class="text-sm text-neutral-600 leading-relaxed">
+              Maintain a structured view of critical logistics systems and their operational relationships.
+            </p>
+            <div class="mt-4 pt-4 border-t border-borderLight">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-neutral-500 mb-2">Supported Logistics Systems</div>
+              <div class="flex flex-wrap gap-2">
+                <span class="px-2.5 py-1 rounded bg-surface border border-borderLight text-xs font-semibold text-pitch">Transportation Management Systems (TMS)</span>
+                <span class="px-2.5 py-1 rounded bg-surface border border-borderLight text-xs font-semibold text-pitch">Warehouse Management Systems (WMS)</span>
+                <span class="px-2.5 py-1 rounded bg-surface border border-borderLight text-xs font-semibold text-pitch">Electronic Data Interchange (EDI)</span>
+                <span class="px-2.5 py-1 rounded bg-surface border border-borderLight text-xs font-semibold text-pitch">Telematics platforms</span>
+                <span class="px-2.5 py-1 rounded bg-surface border border-borderLight text-xs font-semibold text-pitch">Yard Management Systems (YMS)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 02 -->
+          <div class="bg-white border border-borderLight rounded-lg p-6 shadow-sm">
+            <div class="flex items-center gap-3 mb-3">
+              <span class="px-2.5 py-1 rounded bg-signal text-pitch font-mono font-bold text-xs">02</span>
+              <h3 class="font-display font-bold text-lg text-pitch">Dependency Mapping</h3>
+            </div>
+            <p class="text-sm text-neutral-600 leading-relaxed">
+              Visualize relationships between interconnected systems and understand which components depend on others.
+            </p>
+            <p class="mt-3 text-sm text-neutral-600 leading-relaxed">
+              Identify upstream and downstream dependencies to understand how disruptions can propagate across your logistics infrastructure.
+            </p>
+          </div>
+
+          <!-- 03 -->
+          <div class="bg-white border border-borderLight rounded-lg p-6 shadow-sm">
+            <div class="flex items-center gap-3 mb-3">
+              <span class="px-2.5 py-1 rounded bg-signal text-pitch font-mono font-bold text-xs">03</span>
+              <h3 class="font-display font-bold text-lg text-pitch">Business Impact Analysis</h3>
+            </div>
+            <p class="text-sm text-neutral-600 leading-relaxed">
+              Connect affected systems to the business operations that depend on them.
+            </p>
+            <p class="mt-3 text-sm text-neutral-600 leading-relaxed">
+              Understand the potential operational consequences of a system disruption and identify affected business activities with clarity.
+            </p>
+          </div>
+
+          <!-- 04 -->
+          <div class="bg-white border border-borderLight rounded-lg p-6 shadow-sm">
+            <div class="flex items-center gap-3 mb-3">
+              <span class="px-2.5 py-1 rounded bg-pitch text-signal font-mono font-bold text-xs">04</span>
+              <h3 class="font-display font-bold text-lg text-pitch">Incident Coordination &amp; Recovery</h3>
+            </div>
+            <p class="text-sm text-neutral-600 leading-relaxed">
+              Manage operational incidents through a structured lifecycle.
+            </p>
+            <p class="mt-3 text-sm text-neutral-600 leading-relaxed">
+              Record disruptions, track investigation and mitigation, coordinate response activities, and maintain visibility into resolution and recovery.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         5. HOW RESILIENCEX WORKS (#how-it-works)
+         ====================================================================== -->
+    <section id="how-it-works" class="bg-white py-16 lg:py-20 border-b border-borderLight">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-3xl">
+          <div class="text-xs font-bold uppercase tracking-[0.14em] text-neutral-500 mb-2">
+            Operational Resilience Workflow
+          </div>
+          <h2 class="font-display font-extrabold text-2xl sm:text-3xl lg:text-4xl tracking-tight text-pitch">
+            Understand. Analyze. Respond. Recover.
+          </h2>
+          <p class="mt-3 text-sm sm:text-base text-neutral-600">
+            ResilienceX brings the operational resilience workflow together through four connected stages.
+          </p>
+        </div>
+
+        <!-- Four Connected Workflow Steps -->
+        <div class="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <!-- Step 01 -->
+          <div class="bg-surface border border-borderLight rounded-lg p-5 relative border-t-4 border-t-pitch">
+            <div class="font-mono text-xs font-bold text-neutral-500 mb-2">STEP 01</div>
+            <h3 class="font-display font-bold text-base text-pitch">Map Your Operational Ecosystem</h3>
+            <p class="mt-2 text-sm text-neutral-600 leading-relaxed">
+              Register critical systems and define their dependencies and relationships with business operations.
+            </p>
+          </div>
+
+          <!-- Step 02 -->
+          <div class="bg-surface border border-borderLight rounded-lg p-5 relative border-t-4 border-t-signal">
+            <div class="font-mono text-xs font-bold text-neutral-500 mb-2">STEP 02</div>
+            <h3 class="font-display font-bold text-base text-pitch">Understand the Impact</h3>
+            <p class="mt-2 text-sm text-neutral-600 leading-relaxed">
+              When a disruption occurs, use dependency relationships to analyze affected systems and business operations.
+            </p>
+          </div>
+
+          <!-- Step 03 -->
+          <div class="bg-surface border border-borderLight rounded-lg p-5 relative border-t-4 border-t-signal">
+            <div class="font-mono text-xs font-bold text-neutral-500 mb-2">STEP 03</div>
+            <h3 class="font-display font-bold text-base text-pitch">Coordinate the Response</h3>
+            <p class="mt-2 text-sm text-neutral-600 leading-relaxed">
+              Create and manage incidents, track their status, and support coordinated investigation and mitigation.
+            </p>
+          </div>
+
+          <!-- Step 04 -->
+          <div class="bg-surface border border-borderLight rounded-lg p-5 relative border-t-4 border-t-pitch">
+            <div class="font-mono text-xs font-bold text-neutral-500 mb-2">STEP 04</div>
+            <h3 class="font-display font-bold text-base text-pitch">Track Recovery</h3>
+            <p class="mt-2 text-sm text-neutral-600 leading-relaxed">
+              Follow incidents through resolution and closure while maintaining visibility into incident history and operational changes.
+            </p>
+          </div>
+        </div>
+
+        <p class="mt-8 text-sm font-semibold text-pitch border-l-4 border-signal pl-4">
+          One connected view of your operational environment. A more structured approach to resilience.
+        </p>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         6. PLATFORM CAPABILITIES SECTION (#capabilities)
+         ====================================================================== -->
+    <section id="capabilities" class="bg-surface py-16 lg:py-20 border-b border-borderLight">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-3xl">
+          <div class="text-xs font-bold uppercase tracking-[0.14em] text-neutral-500 mb-2">
+            Platform Capabilities
+          </div>
+          <h2 class="font-display font-extrabold text-2xl sm:text-3xl lg:text-4xl tracking-tight text-pitch">
+            Everything Connected. Everything Accountable.
+          </h2>
+        </div>
+
+        <!-- 8 Feature Cards Grid -->
+        <div class="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div class="bg-white border border-borderLight rounded-lg p-5 shadow-sm hover:border-pitch transition-colors">
+            <div class="w-8 h-8 rounded bg-pitch text-signal flex items-center justify-center font-mono text-xs font-bold mb-3">SM</div>
+            <h3 class="font-display font-bold text-base text-pitch">System Management</h3>
+            <p class="mt-2 text-xs sm:text-sm text-neutral-600 leading-relaxed">
+              Centralized registration and management of critical operational systems.
+            </p>
+          </div>
+
+          <div class="bg-white border border-borderLight rounded-lg p-5 shadow-sm hover:border-pitch transition-colors">
+            <div class="w-8 h-8 rounded bg-signal text-pitch flex items-center justify-center font-mono text-xs font-bold mb-3">DI</div>
+            <h3 class="font-display font-bold text-base text-pitch">Dependency Intelligence</h3>
+            <p class="mt-2 text-xs sm:text-sm text-neutral-600 leading-relaxed">
+              Visual representation of relationships between systems and their downstream dependencies.
+            </p>
+          </div>
+
+          <div class="bg-white border border-borderLight rounded-lg p-5 shadow-sm hover:border-pitch transition-colors">
+            <div class="w-8 h-8 rounded bg-pitch text-signal flex items-center justify-center font-mono text-xs font-bold mb-3">BO</div>
+            <h3 class="font-display font-bold text-base text-pitch">Business Operations Mapping</h3>
+            <p class="mt-2 text-xs sm:text-sm text-neutral-600 leading-relaxed">
+              Connect technology infrastructure with the business activities it supports.
+            </p>
+          </div>
+
+          <div class="bg-white border border-borderLight rounded-lg p-5 shadow-sm hover:border-pitch transition-colors">
+            <div class="w-8 h-8 rounded bg-signal text-pitch flex items-center justify-center font-mono text-xs font-bold mb-3">IA</div>
+            <h3 class="font-display font-bold text-base text-pitch">Impact Analysis</h3>
+            <p class="mt-2 text-xs sm:text-sm text-neutral-600 leading-relaxed">
+              Understand the operational consequences of system disruptions through dependency-based analysis.
+            </p>
+          </div>
+
+          <div class="bg-white border border-borderLight rounded-lg p-5 shadow-sm hover:border-pitch transition-colors">
+            <div class="w-8 h-8 rounded bg-pitch text-signal flex items-center justify-center font-mono text-xs font-bold mb-3">IM</div>
+            <h3 class="font-display font-bold text-base text-pitch">Incident Management</h3>
+            <p class="mt-2 text-xs sm:text-sm text-neutral-600 leading-relaxed">
+              Track disruptions through investigation, mitigation, resolution, and closure.
+            </p>
+          </div>
+
+          <div class="bg-white border border-borderLight rounded-lg p-5 shadow-sm hover:border-pitch transition-colors">
+            <div class="w-8 h-8 rounded bg-signal text-pitch flex items-center justify-center font-mono text-xs font-bold mb-3">ID</div>
+            <h3 class="font-display font-bold text-base text-pitch">Identity &amp; Access Management</h3>
+            <p class="mt-2 text-xs sm:text-sm text-neutral-600 leading-relaxed">
+              Manage organizational users and assign operational roles with controlled access to platform capabilities.
+            </p>
+          </div>
+
+          <div class="bg-white border border-borderLight rounded-lg p-5 shadow-sm hover:border-pitch transition-colors">
+            <div class="w-8 h-8 rounded bg-pitch text-signal flex items-center justify-center font-mono text-xs font-bold mb-3">AU</div>
+            <h3 class="font-display font-bold text-base text-pitch">Auditability &amp; Incident History</h3>
+            <p class="mt-2 text-xs sm:text-sm text-neutral-600 leading-relaxed">
+              Maintain incident activity records and trace important operational changes.
+            </p>
+          </div>
+
+          <div class="bg-white border border-borderLight rounded-lg p-5 shadow-sm hover:border-pitch transition-colors">
+            <div class="w-8 h-8 rounded bg-signal text-pitch flex items-center justify-center font-mono text-xs font-bold mb-3">OD</div>
+            <h3 class="font-display font-bold text-base text-pitch">Operational Dashboards</h3>
+            <p class="mt-2 text-xs sm:text-sm text-neutral-600 leading-relaxed">
+              Bring operational information together to support situational awareness and decision-making.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         7. EXAMPLE USE CASE SECTION (INTERACTIVE INCIDENT SCENARIO)
+         ====================================================================== -->
+    <section class="bg-white py-16 lg:py-20 border-b border-borderLight">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div class="max-w-3xl">
+            <span class="inline-block px-2.5 py-0.5 rounded bg-pitch text-signal font-bold text-xs uppercase tracking-wider mb-2">
+              Illustrative Scenario
+            </span>
+            <h2 class="font-display font-extrabold text-2xl sm:text-3xl lg:text-4xl tracking-tight text-pitch">
+              See How a Single Disruption Can Affect an Entire Operation.
+            </h2>
+          </div>
+          <span class="text-xs font-medium text-neutral-500 bg-surface border border-borderLight px-3 py-1.5 rounded self-start lg:self-end">
+            Illustrative operational workflow example
+          </span>
+        </div>
+
+        <div class="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left: Scenario Overview & Interactive 6-Step Incident Flow -->
+          <div class="lg:col-span-7 bg-surface border border-borderLight rounded-lg p-6">
+            <h3 class="font-display font-bold text-xl text-pitch">
+              When a Warehouse Management System Goes Offline.
+            </h3>
+            <p class="mt-2 text-sm text-neutral-600 leading-relaxed">
+              Imagine a warehouse management system experiences an unexpected disruption. The warehouse's operational workflows may be affected, while connected systems and dependent business activities may experience downstream consequences. ResilienceX helps teams understand the dependency relationships, identify affected business operations, create an incident, coordinate the response, and track recovery.
+            </p>
+
+            <!-- Interactive 6-Step Incident Flow -->
+            <div class="mt-6 space-y-2.5" id="scenario-steps">
+              <button type="button" onclick="selectScenarioStep(0)" data-step="0" class="scenario-step w-full text-left p-3.5 rounded-md border border-pitch bg-pitch text-white flex items-center gap-3 transition-colors">
+                <span class="w-6 h-6 rounded bg-signal text-pitch font-mono font-bold text-xs flex items-center justify-center shrink-0">1</span>
+                <span class="text-sm font-semibold">A WMS disruption is identified.</span>
+              </button>
+
+              <button type="button" onclick="selectScenarioStep(1)" data-step="1" class="scenario-step w-full text-left p-3.5 rounded-md border border-borderLight bg-white text-pitch hover:border-pitch flex items-center gap-3 transition-colors">
+                <span class="w-6 h-6 rounded bg-surface border border-borderLight text-pitch font-mono font-bold text-xs flex items-center justify-center shrink-0">2</span>
+                <span class="text-sm font-medium">The affected system is recorded as an incident.</span>
+              </button>
+
+              <button type="button" onclick="selectScenarioStep(2)" data-step="2" class="scenario-step w-full text-left p-3.5 rounded-md border border-borderLight bg-white text-pitch hover:border-pitch flex items-center gap-3 transition-colors">
+                <span class="w-6 h-6 rounded bg-surface border border-borderLight text-pitch font-mono font-bold text-xs flex items-center justify-center shrink-0">3</span>
+                <span class="text-sm font-medium">Dependency relationships are examined.</span>
+              </button>
+
+              <button type="button" onclick="selectScenarioStep(3)" data-step="3" class="scenario-step w-full text-left p-3.5 rounded-md border border-borderLight bg-white text-pitch hover:border-pitch flex items-center gap-3 transition-colors">
+                <span class="w-6 h-6 rounded bg-surface border border-borderLight text-pitch font-mono font-bold text-xs flex items-center justify-center shrink-0">4</span>
+                <span class="text-sm font-medium">Connected systems and dependent business operations are analyzed.</span>
+              </button>
+
+              <button type="button" onclick="selectScenarioStep(4)" data-step="4" class="scenario-step w-full text-left p-3.5 rounded-md border border-borderLight bg-white text-pitch hover:border-pitch flex items-center gap-3 transition-colors">
+                <span class="w-6 h-6 rounded bg-surface border border-borderLight text-pitch font-mono font-bold text-xs flex items-center justify-center shrink-0">5</span>
+                <span class="text-sm font-medium">Response teams investigate and mitigate the disruption.</span>
+              </button>
+
+              <button type="button" onclick="selectScenarioStep(5)" data-step="5" class="scenario-step w-full text-left p-3.5 rounded-md border border-borderLight bg-white text-pitch hover:border-pitch flex items-center gap-3 transition-colors">
+                <span class="w-6 h-6 rounded bg-surface border border-borderLight text-pitch font-mono font-bold text-xs flex items-center justify-center shrink-0">6</span>
+                <span class="text-sm font-medium">The incident progresses through resolution and closure.</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right: Live Stage Context Panel -->
+          <div class="lg:col-span-5 bg-pitch text-white rounded-lg border border-pitch overflow-hidden shadow-sm">
+            <div class="px-5 py-4 border-b border-neutral-800 flex items-center justify-between">
+              <span class="font-mono text-xs font-bold text-signal" id="stage-counter">STAGE 1 OF 6</span>
+              <span class="px-2 py-0.5 rounded bg-neutral-800 text-neutral-200 text-[11px] font-semibold" id="stage-status">DISRUPTION REPORTED</span>
+            </div>
+
+            <div class="p-6 space-y-5">
+              <div>
+                <h4 id="stage-title" class="font-display font-bold text-lg text-white">WMS Disruption Identified</h4>
+                <p id="stage-detail" class="mt-2 text-sm text-neutral-300 leading-relaxed">
+                  Warehouse operators report that the primary Warehouse Management System is unavailable, halting inventory picks and staging updates.
+                </p>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 pt-2">
+                <div class="p-3 rounded bg-carbon border border-neutral-800">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Primary System</div>
+                  <div class="text-xs font-bold text-white mt-1">WMS (Warehouse)</div>
+                </div>
+                <div class="p-3 rounded bg-carbon border border-neutral-800">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Platform Focus</div>
+                  <div id="stage-focus" class="text-xs font-bold text-signal mt-1">Incident Logging</div>
+                </div>
+              </div>
+
+              <div class="p-4 rounded bg-carbon border border-neutral-800">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-2">Affected Operational Scope</div>
+                <div id="stage-scope" class="flex flex-wrap gap-1.5">
+                  <span class="px-2 py-0.5 rounded bg-red-600 text-white text-[11px] font-bold">WMS</span>
+                  <span class="px-2 py-0.5 rounded bg-neutral-800 text-neutral-300 text-[11px] font-medium">Awaiting Dependency Review</span>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between pt-2 border-t border-neutral-800">
+                <button type="button" onclick="prevScenarioStep()" class="px-3 py-1.5 rounded bg-carbon hover:bg-neutral-800 border border-neutral-700 text-xs font-semibold text-white transition-colors">
+                  ← Previous Stage
+                </button>
+                <button type="button" onclick="nextScenarioStep()" class="px-3 py-1.5 rounded bg-signal hover:bg-signalHover text-pitch text-xs font-bold transition-colors">
+                  Next Stage →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p class="mt-8 text-base font-display font-bold text-pitch text-center">
+          Don't just know which system failed. Understand what the failure means for your operations.
+        </p>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         8. SECURITY & ACCESS MANAGEMENT SECTION (#about)
+         ====================================================================== -->
+    <section id="about" class="bg-surface py-16 lg:py-20 border-b border-borderLight">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-3xl">
+          <div class="text-xs font-bold uppercase tracking-[0.14em] text-neutral-500 mb-2">
+            Security &amp; Access Governance
+          </div>
+          <h2 class="font-display font-extrabold text-2xl sm:text-3xl lg:text-4xl tracking-tight text-pitch">
+            Right Access. Clear Responsibility.
+          </h2>
+          <p class="mt-3 text-sm sm:text-base text-neutral-600 leading-relaxed">
+            Operational resilience requires collaboration across teams without compromising accountability. ResilienceX provides tenant-scoped access management with distinct account ownership and operational permissions.
+          </p>
+        </div>
+
+        <!-- Account Ownership + Operational Roles -->
+        <div class="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Account Ownership: Root -->
+          <div class="lg:col-span-4 bg-pitch text-white rounded-lg p-6 border-t-4 border-t-signal flex flex-col justify-between">
+            <div>
+              <div class="inline-block px-2.5 py-0.5 rounded bg-signal text-pitch font-mono text-xs font-bold uppercase">
+                Account Ownership
+              </div>
+              <h3 class="mt-4 font-display font-extrabold text-2xl text-white">Root</h3>
+              <p class="mt-2 text-sm text-neutral-300 leading-relaxed">
+                The Root account manages the organization's IAM workforce and operational role assignments.
+              </p>
+            </div>
+            <div class="mt-6 pt-4 border-t border-neutral-800 text-xs text-neutral-400">
+              Tenant-scoped governance &amp; workforce administration
+            </div>
+          </div>
+
+          <!-- Three Operational Roles -->
+          <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div class="bg-white border border-borderLight rounded-lg p-5 shadow-sm border-t-4 border-t-pitch">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-neutral-500">Operational Role</div>
+              <h3 class="mt-2 font-display font-bold text-lg text-pitch">Admin</h3>
+              <p class="mt-2 text-sm text-neutral-600 leading-relaxed">
+                Manages operational systems, dependencies, business operations, and incidents.
+              </p>
+            </div>
+
+            <div class="bg-white border border-borderLight rounded-lg p-5 shadow-sm border-t-4 border-t-signal">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-neutral-500">Operational Role</div>
+              <h3 class="mt-2 font-display font-bold text-lg text-pitch">Hub Operator</h3>
+              <p class="mt-2 text-sm text-neutral-600 leading-relaxed">
+                Monitors operational information and participates in frontline incident response.
+              </p>
+            </div>
+
+            <div class="bg-white border border-borderLight rounded-lg p-5 shadow-sm border-t-4 border-t-pitch">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-neutral-500">Operational Role</div>
+              <h3 class="mt-2 font-display font-bold text-lg text-pitch">Security Manager</h3>
+              <p class="mt-2 text-sm text-neutral-600 leading-relaxed">
+                Supports incident investigation, monitoring, and investigation documentation.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Security Statement -->
+        <div class="mt-8 p-5 rounded-lg bg-white border border-borderLight flex items-start gap-3.5">
+          <div class="w-8 h-8 rounded bg-pitch text-signal flex items-center justify-center shrink-0 mt-0.5">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+          </div>
+          <p class="text-sm text-neutral-700 leading-relaxed">
+            <span class="font-bold text-pitch">Tenant Isolation &amp; Role-Based Authorization:</span> Role-based authorization and tenant isolation help ensure users access only the resources and capabilities permitted to their organization and assigned responsibilities.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         9. VALUE PROPOSITION SECTION
+         ====================================================================== -->
+    <section class="bg-white py-16 lg:py-20 border-b border-borderLight">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-3xl">
+          <div class="text-xs font-bold uppercase tracking-[0.14em] text-neutral-500 mb-2">
+            Why ResilienceX
+          </div>
+          <h2 class="font-display font-extrabold text-2xl sm:text-3xl lg:text-4xl tracking-tight text-pitch">
+            Move From Reactive Troubleshooting to Informed Operational Resilience.
+          </h2>
+        </div>
+
+        <div class="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div class="p-6 rounded-lg bg-surface border border-borderLight">
+            <div class="w-2.5 h-2.5 rounded-full bg-signal border border-pitch/30 mb-3"></div>
+            <h3 class="font-display font-bold text-base text-pitch">Better Visibility</h3>
+            <p class="mt-2 text-sm text-neutral-600 leading-relaxed">
+              Understand how your operational systems and business activities are connected.
+            </p>
+          </div>
+
+          <div class="p-6 rounded-lg bg-surface border border-borderLight">
+            <div class="w-2.5 h-2.5 rounded-full bg-pitch mb-3"></div>
+            <h3 class="font-display font-bold text-base text-pitch">Faster Impact Understanding</h3>
+            <p class="mt-2 text-sm text-neutral-600 leading-relaxed">
+              Identify affected systems and business operations when disruptions occur.
+            </p>
+          </div>
+
+          <div class="p-6 rounded-lg bg-surface border border-borderLight">
+            <div class="w-2.5 h-2.5 rounded-full bg-signal border border-pitch/30 mb-3"></div>
+            <h3 class="font-display font-bold text-base text-pitch">Structured Coordination</h3>
+            <p class="mt-2 text-sm text-neutral-600 leading-relaxed">
+              Bring incident information, response activities, and investigation history into one environment.
+            </p>
+          </div>
+
+          <div class="p-6 rounded-lg bg-surface border border-borderLight">
+            <div class="w-2.5 h-2.5 rounded-full bg-pitch mb-3"></div>
+            <h3 class="font-display font-bold text-base text-pitch">Greater Accountability</h3>
+            <p class="mt-2 text-sm text-neutral-600 leading-relaxed">
+              Maintain traceability through role-based access and incident audit records.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         10. FINAL CTA SECTION
+         ====================================================================== -->
+    <section class="bg-pitch text-white py-16 lg:py-20 border-t-4 border-signal">
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <h2 class="font-display font-extrabold text-2xl sm:text-3xl lg:text-4xl tracking-tight text-white">
+          Build a More Resilient Operational Ecosystem.
+        </h2>
+        <p class="mt-4 text-sm sm:text-base text-neutral-300 max-w-2xl mx-auto leading-relaxed">
+          Your logistics operations depend on interconnected systems. Give your teams the visibility and structure they need to understand disruptions, coordinate responses, and manage recovery.
+        </p>
+        <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <button onclick="openAuthModal('register')" class="px-6 py-3 rounded-md bg-signal hover:bg-signalHover text-pitch font-bold text-sm transition-colors">
+            Get Started
+          </button>
+          <button onclick="openAuthModal('signin')" class="px-6 py-3 rounded-md bg-carbon hover:bg-neutral-800 text-white border border-neutral-700 font-semibold text-sm transition-colors">
+            Sign In
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================================
+       11. FOOTER
+       ======================================================================== -->
+  <footer class="bg-carbon text-neutral-400 border-t border-neutral-800 py-10 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-7xl mx-auto">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-8 border-b border-neutral-800">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <div class="w-7 h-7 rounded bg-signal text-pitch flex items-center justify-center font-display font-extrabold text-xs">
+              RX
+            </div>
+            <span class="font-display font-extrabold text-base text-white">
+              RESILIENCE<span class="text-signal">X</span>
+            </span>
+          </div>
+          <p class="mt-2 text-xs text-neutral-400">
+            Connecting systems. Understanding impact. Strengthening operational resilience.
+          </p>
+        </div>
+
+        <nav class="flex flex-wrap items-center gap-5 text-xs font-medium text-neutral-300" aria-label="Footer Navigation">
+          <a href="#platform" class="hover:text-signal transition-colors">Platform</a>
+          <a href="#capabilities" class="hover:text-signal transition-colors">Capabilities</a>
+          <a href="#how-it-works" class="hover:text-signal transition-colors">How It Works</a>
+          <a href="#about" class="hover:text-signal transition-colors">About</a>
+          <button onclick="openAuthModal('signin')" class="hover:text-signal transition-colors">Sign In</button>
+        </nav>
+      </div>
+
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-neutral-500">
+        <div>ResilienceX — Logistics Operational Resilience &amp; Intelligence.</div>
+        <div>© 2026 ResilienceX. All rights reserved.</div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ========================================================================
+       12. SIGN IN / GET STARTED MODAL
+       ======================================================================== -->
+  <div id="auth-modal" onclick="closeAuthBackdrop(event)" class="fixed inset-0 z-50 bg-black/70 hidden items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white border border-pitch rounded-lg shadow-2xl overflow-hidden">
+      <div class="bg-pitch text-white p-6 border-b-4 border-signal flex items-start justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2.5 mb-2">
+            <div class="w-7 h-7 rounded bg-signal text-pitch flex items-center justify-center font-display font-extrabold text-xs">RX</div>
+            <span class="font-display font-extrabold text-base">RESILIENCE<span class="text-signal">X</span></span>
+          </div>
+          <h3 id="auth-modal-heading" class="font-display font-bold text-lg">Sign In to ResilienceX</h3>
+          <p class="text-xs text-neutral-400 mt-0.5">Access your organization's operational resilience workspace.</p>
+        </div>
+        <button onclick="closeAuthModal()" aria-label="Close modal" class="w-8 h-8 rounded bg-neutral-800 hover:bg-signal hover:text-pitch text-white font-bold flex items-center justify-center transition-colors">
+          &times;
+        </button>
+      </div>
+
+      <div class="p-6">
+        <div class="grid grid-cols-2 bg-surface p-1 rounded-md border border-borderLight mb-5">
+          <button type="button" id="tab-signin" onclick="setAuthMode('signin')" class="py-2 text-xs font-bold rounded bg-pitch text-signal transition-colors">
+            Sign In
+          </button>
+          <button type="button" id="tab-register" onclick="setAuthMode('register')" class="py-2 text-xs font-bold rounded text-neutral-600 hover:text-pitch transition-colors">
+            Get Started
+          </button>
+        </div>
+
+        <form onsubmit="handleAuthSubmit(event)" class="space-y-4">
+          <div id="register-fields" class="hidden space-y-4">
+            <div>
+              <label for="org-name" class="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1.5">Organization Name</label>
+              <input id="org-name" type="text" placeholder="e.g. Global Freight Logistics" class="w-full px-3.5 py-2.5 text-sm rounded-md border border-neutral-300 focus:outline-none focus:border-pitch focus:ring-1 focus:ring-pitch" />
+            </div>
+            <div>
+              <label for="user-role" class="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1.5">Operational Role</label>
+              <select id="user-role" class="w-full px-3.5 py-2.5 text-sm rounded-md border border-neutral-300 bg-white focus:outline-none focus:border-pitch focus:ring-1 focus:ring-pitch">
+                <option>Root (Account Owner)</option>
+                <option>Admin</option>
+                <option>Hub Operator</option>
+                <option>Security Manager</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="user-email" class="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1.5">Work Email</label>
+            <input id="user-email" type="email" required placeholder="name@company.com" class="w-full px-3.5 py-2.5 text-sm rounded-md border border-neutral-300 focus:outline-none focus:border-pitch focus:ring-1 focus:ring-pitch" />
+          </div>
+
+          <div>
+            <label for="user-password" class="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1.5">Password</label>
+            <input id="user-password" type="password" required placeholder="••••••••••••" class="w-full px-3.5 py-2.5 text-sm rounded-md border border-neutral-300 focus:outline-none focus:border-pitch focus:ring-1 focus:ring-pitch" />
+          </div>
+
+          <button id="auth-submit-btn" type="submit" class="w-full py-2.5 rounded-md bg-signal hover:bg-signalHover text-pitch font-bold text-sm border border-pitch/15 transition-colors">
+            Sign In
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       13. TOAST NOTIFICATION BANNER
+       ======================================================================== -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 bg-pitch text-white border-l-4 border-signal px-4 py-3 rounded shadow-xl flex items-center gap-3 max-w-sm">
+    <span class="w-2 h-2 rounded-full bg-signal shrink-0"></span>
+    <span id="toast-message" class="text-xs font-semibold">Action completed.</span>
+  </div>
+
+  <script>
+    /* ========================================================================
+       1. MOBILE NAVIGATION TOGGLE
+       ======================================================================== */
+    function toggleMobileMenu() {
+      const nav = document.getElementById('mobile-nav');
+      nav.classList.toggle('hidden');
+    }
+
+    /* ========================================================================
+       2. HERO INTERACTIVE DEPENDENCY GRAPH
+       ======================================================================== */
+    function inspectHeroNode(code, title, desc, edgeIds, isImpactPath) {
+      document.getElementById('hero-node-badge').textContent = code;
+      document.getElementById('hero-node-title').textContent = title;
+      document.getElementById('hero-node-desc').textContent = desc;
+
+      document.querySelectorAll('.dep-edge').forEach((edge) => {
+        edge.classList.remove('edge-active', 'edge-impact');
+      });
+
+      (edgeIds || []).forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.add(isImpactPath ? 'edge-impact' : 'edge-active');
+        }
+      });
+    }
+
+    /* ========================================================================
+       3. ILLUSTRATIVE WMS INCIDENT SCENARIO WALKTHROUGH
+       ======================================================================== */
+    const scenarioStages = [
+      {
+        status: 'DISRUPTION REPORTED',
+        title: 'A WMS disruption is identified',
+        detail: 'Warehouse operations teams report that the primary Warehouse Management System is unavailable, disrupting active picking, packing, and staging workflows.',
+        focus: 'Operational Visibility',
+        scope: [
+          { label: 'WMS (Disrupted)', style: 'bg-red-600 text-white font-bold' },
+          { label: 'Warehouse Workflows', style: 'bg-neutral-800 text-neutral-200' }
+        ]
+      },
+      {
+        status: 'INCIDENT CREATED',
+        title: 'The affected system is recorded as an incident',
+        detail: 'An operator logs the WMS disruption inside ResilienceX, establishing a centralized incident record with status tracking, ownership, and an audit trail.',
+        focus: 'Incident Management',
+        scope: [
+          { label: 'INC-WMS-01 Logged', style: 'bg-signal text-pitch font-bold' },
+          { label: 'WMS', style: 'bg-red-600 text-white font-bold' }
+        ]
+      },
+      {
+        status: 'DEPENDENCY REVIEW',
+        title: 'Dependency relationships are examined',
+        detail: 'Teams inspect the dependency map to see how the Warehouse Management System connects upstream and downstream to EDI gateways and Yard Management.',
+        focus: 'Dependency Intelligence',
+        scope: [
+          { label: 'WMS → EDI', style: 'bg-signal text-pitch font-bold' },
+          { label: 'WMS → YMS', style: 'bg-signal text-pitch font-bold' }
+        ]
+      },
+      {
+        status: 'IMPACT ANALYSIS',
+        title: 'Connected systems and dependent business operations are analyzed',
+        detail: 'Using business operations mapping, teams identify that Order Fulfillment and Dock Scheduling are exposed to downstream disruption while Carrier Dispatch remains unaffected.',
+        focus: 'Business Impact Analysis',
+        scope: [
+          { label: 'Order Fulfillment', style: 'bg-signal text-pitch font-bold' },
+          { label: 'Dock Scheduling', style: 'bg-signal text-pitch font-bold' },
+          { label: 'EDI & YMS', style: 'bg-neutral-700 text-white' }
+        ]
+      },
+      {
+        status: 'ACTIVE RESPONSE',
+        title: 'Response teams investigate and mitigate the disruption',
+        detail: 'Admins, Hub Operators, and Security Managers collaborate within their assigned roles to document investigation findings, coordinate workarounds, and execute mitigation.',
+        focus: 'Incident Coordination',
+        scope: [
+          { label: 'Admin', style: 'bg-neutral-700 text-white' },
+          { label: 'Hub Operator', style: 'bg-neutral-700 text-white' },
+          { label: 'Security Manager', style: 'bg-neutral-700 text-white' }
+        ]
+      },
+      {
+        status: 'RESOLVED & CLOSED',
+        title: 'The incident progresses through resolution and closure',
+        detail: 'Once WMS service is restored and dependent business operations resume, the incident is resolved and closed with a complete activity record retained for auditability.',
+        focus: 'Recovery & Auditability',
+        scope: [
+          { label: 'WMS Restored', style: 'bg-emerald-600 text-white font-bold' },
+          { label: 'Audit Record Saved', style: 'bg-signal text-pitch font-bold' }
+        ]
+      }
+    ];
+
+    let currentScenarioIndex = 0;
+
+    function selectScenarioStep(index) {
+      currentScenarioIndex = index;
+      const stage = scenarioStages[index];
+
+      document.getElementById('stage-counter').textContent = `STAGE ${index + 1} OF ${scenarioStages.length}`;
+      document.getElementById('stage-status').textContent = stage.status;
+      document.getElementById('stage-title').textContent = stage.title;
+      document.getElementById('stage-detail').textContent = stage.detail;
+      document.getElementById('stage-focus').textContent = stage.focus;
+
+      const scopeEl = document.getElementById('stage-scope');
+      scopeEl.innerHTML = stage.scope
+        .map((item) => `<span class="px-2 py-0.5 rounded text-[11px] ${item.style}">${item.label}</span>`)
+        .join('');
+
+      document.querySelectorAll('.scenario-step').forEach((btn, idx) => {
+        const badge = btn.querySelector('span:first-child');
+        if (idx === index) {
+          btn.className = 'scenario-step w-full text-left p-3.5 rounded-md border border-pitch bg-pitch text-white flex items-center gap-3 transition-colors';
+          badge.className = 'w-6 h-6 rounded bg-signal text-pitch font-mono font-bold text-xs flex items-center justify-center shrink-0';
+        } else {
+          btn.className = 'scenario-step w-full text-left p-3.5 rounded-md border border-borderLight bg-white text-pitch hover:border-pitch flex items-center gap-3 transition-colors';
+          badge.className = 'w-6 h-6 rounded bg-surface border border-borderLight text-pitch font-mono font-bold text-xs flex items-center justify-center shrink-0';
+        }
+      });
+    }
+
+    function nextScenarioStep() {
+      const next = (currentScenarioIndex + 1) % scenarioStages.length;
+      selectScenarioStep(next);
+    }
+
+    function prevScenarioStep() {
+      const prev = (currentScenarioIndex - 1 + scenarioStages.length) % scenarioStages.length;
+      selectScenarioStep(prev);
+    }
+
+    /* ========================================================================
+       4. AUTH MODAL & TOAST NOTIFICATIONS
+       ======================================================================== */
+    let currentAuthMode = 'signin';
+
+    function openAuthModal(mode) {
+      setAuthMode(mode || 'signin');
+      const modal = document.getElementById('auth-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAuthModal() {
+      const modal = document.getElementById('auth-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function closeAuthBackdrop(event) {
+      if (event.target.id === 'auth-modal') {
+        closeAuthModal();
+      }
+    }
+
+    function setAuthMode(mode) {
+      currentAuthMode = mode;
+      const signInBtn = document.getElementById('tab-signin');
+      const regBtn = document.getElementById('tab-register');
+      const regFields = document.getElementById('register-fields');
+      const submitBtn = document.getElementById('auth-submit-btn');
+      const heading = document.getElementById('auth-modal-heading');
+
+      if (mode === 'register') {
+        regBtn.className = 'py-2 text-xs font-bold rounded bg-pitch text-signal transition-colors';
+        signInBtn.className = 'py-2 text-xs font-bold rounded text-neutral-600 hover:text-pitch transition-colors';
+        regFields.classList.remove('hidden');
+        submitBtn.textContent = 'Create Workspace';
+        heading.textContent = 'Get Started with ResilienceX';
+      } else {
+        signInBtn.className = 'py-2 text-xs font-bold rounded bg-pitch text-signal transition-colors';
+        regBtn.className = 'py-2 text-xs font-bold rounded text-neutral-600 hover:text-pitch transition-colors';
+        regFields.classList.add('hidden');
+        submitBtn.textContent = 'Sign In';
+        heading.textContent = 'Sign In to ResilienceX';
+      }
+    }
+
+    function handleAuthSubmit(event) {
+      event.preventDefault();
+      closeAuthModal();
+      if (currentAuthMode === 'register') {
+        showToast('Workspace request submitted. Your ResilienceX environment is being prepared.');
+      } else {
+        showToast('Signed in to your ResilienceX operational workspace.');
+      }
+    }
+
+    let toastTimer;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3400);
+    }
+
+    // Initialize default interactive scenario view
+    selectScenarioStep(0);
+  </script>
+</body>
+</html>
