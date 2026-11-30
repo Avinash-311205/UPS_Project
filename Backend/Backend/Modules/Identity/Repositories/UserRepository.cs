@@ -30,10 +30,13 @@ namespace Backend.Modules.Identity.Repositories
 
         public async Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken = default)
         {
-            // Explicitly bypasses global query filter to allow authenticating users across tenants or unassigned users
+            var identifier = email.Trim().ToLower();
+            // Login lookup accepts either the registered email address or username.
             return await _context.Users
                 .IgnoreQueryFilters()
-                .FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
+                .FirstOrDefaultAsync(
+                    u => u.Email.ToLower() == identifier || u.Username.ToLower() == identifier,
+                    cancellationToken);
         }
 
         public async Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken = default)

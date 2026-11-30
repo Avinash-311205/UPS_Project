@@ -1,5 +1,6 @@
 using Backend.Common.Responses;
 using Backend.Modules.Identity.DTOs;
+using Backend.Modules.Identity.Enums;
 using Backend.Modules.Identity.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
@@ -44,6 +45,7 @@ namespace Backend.Controllers
                 Id = user.Id,
                 Username = user.Username,
                 Email = user.Email,
+                Role = user.ApplicationRole.ToApiValue(),
                 TenantId = user.TenantId,
                 AccountType = user.AccountType,
                 Status = user.Status
@@ -75,7 +77,7 @@ namespace Backend.Controllers
                 return Unauthorized(new ResponseDTO<LoginResponseDTO>
                 {
                     Success = false,
-                    Message = "Invalid email or password.",
+                    Message = "Invalid username/email or password.",
                     Data = null
                 });
             }
@@ -83,8 +85,10 @@ namespace Backend.Controllers
             var loginResponse = new LoginResponseDTO
             {
                 Token = result.Value.Token,
+                Id = result.Value.User.Id,
                 Username = result.Value.User.Username,
                 Email = result.Value.User.Email,
+                Role = result.Value.User.ApplicationRole.ToApiValue(),
                 TenantId = result.Value.User.TenantId,
                 AccountType = result.Value.User.AccountType,
                 Status = result.Value.User.Status
@@ -117,8 +121,10 @@ namespace Backend.Controllers
             var loginResponse = new LoginResponseDTO
             {
                 Token = result.Value.Token,
+                Id = result.Value.User.Id,
                 Username = result.Value.User.Username,
                 Email = result.Value.User.Email,
+                Role = result.Value.User.ApplicationRole.ToApiValue(),
                 TenantId = result.Value.User.TenantId,
                 AccountType = result.Value.User.AccountType,
                 Status = result.Value.User.Status

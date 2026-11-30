@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using Backend.Modules.Identity.DTOs;
+using Backend.Modules.Identity.Enums;
 using Backend.Modules.Identity.Interfaces;
 using Backend.Modules.Identity.Models;
 using Backend.Modules.Tenants.Interfaces;
@@ -63,6 +64,7 @@ namespace Backend.Modules.Identity.Services
                 Email = registerDto.Email.Trim(),
                 TenantId = tenantId,
                 AccountType = Backend.Modules.Identity.Enums.AccountType.Root,
+                ApplicationRole = UserRoleExtensions.ParseApiValue(registerDto.Role),
                 Status = Backend.Modules.Identity.Enums.UserStatus.Active,
                 SecurityStamp = Guid.NewGuid().ToString(),
                 CreatedAt = DateTime.UtcNow
@@ -102,8 +104,8 @@ namespace Backend.Modules.Identity.Services
                 return null;
             }
 
-            // Safe, idempotent tenant onboarding for legacy users without a TenantId
-            await EnsureTenantAssignedAsync(user, cancellationToken);
+            // Repair tenant and security-stamp metadata on legacy accounts before issuing a token.
+            await EnsureLoginStateAsync(user, cancellationToken);
 
             // Generate and return signed JWT token
             return (user, GenerateJwtToken(user));
@@ -165,17 +167,14 @@ namespace Backend.Modules.Identity.Services
                 };
                 user = await _userRepository.AddAsync(user, cancellationToken);
             }
-            else
-            {
-                // Safe, idempotent tenant onboarding for legacy Google users without a TenantId
-                await EnsureTenantAssignedAsync(user, cancellationToken);
-            }
+            await EnsureLoginStateAsync(user, cancellationToken);
 
             return (user, GenerateJwtToken(user));
         }
 
-        private async Task EnsureTenantAssignedAsync(User user, CancellationToken cancellationToken)
+        private async Task EnsureLoginStateAsync(User user, CancellationToken cancellationToken)
         {
+            var userChanged = false;
             if (!user.TenantId.HasValue || user.TenantId.Value == Guid.Empty)
             {
                 var tenant = new Tenant
@@ -188,6 +187,17 @@ namespace Backend.Modules.Identity.Services
                 await _tenantRepository.AddAsync(tenant, cancellationToken);
 
                 user.TenantId = tenant.Id;
+                userChanged = true;
+            }
+
+            if (string.IsNullOrWhiteSpace(user.SecurityStamp))
+            {
+                user.SecurityStamp = Guid.NewGuid().ToString();
+                userChanged = true;
+            }
+
+            if (userChanged)
+            {
                 await _userRepository.UpdateAsync(user, cancellationToken);
             }
         }
@@ -221,6 +231,7 @@ namespace Backend.Modules.Identity.Services
                 new Claim(ClaimTypes.Name, user.Username),
                 new Claim(ClaimTypes.Role, user.AccountType.ToString()),
                 new Claim("account_type", user.AccountType.ToString()),
+                new Claim("application_role", user.ApplicationRole.ToApiValue()),
                 new Claim("sec_stamp", user.SecurityStamp),
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
             };

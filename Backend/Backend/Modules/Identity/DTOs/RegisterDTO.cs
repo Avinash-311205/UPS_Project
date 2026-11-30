@@ -17,6 +17,10 @@ namespace Backend.Modules.Identity.DTOs
         [MinLength(8)]
         public string Password { get; set; } = string.Empty;
 
+        [Required]
+        [RegularExpression("^(operations-manager|security-admin|hub-operator)$")]
+        public string Role { get; set; } = "operations-manager";
+
         /// <summary>
         /// Optional: Name of a new organization/tenant workspace to create.
         /// Client cannot supply a TenantId to prevent arbitrary tenant assignment.

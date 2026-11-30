@@ -67,6 +67,12 @@ namespace Backend.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
+                    b.Property<string>("ApplicationRole")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)")
+                        .HasDefaultValue("OperationsManager");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(254)

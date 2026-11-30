@@ -33,6 +33,12 @@ namespace Backend.Infrastructure.Persistence.Configurations
                 .IsRequired()
                 .HasDefaultValue(Backend.Modules.Identity.Enums.AccountType.IAM);
 
+            builder.Property(u => u.ApplicationRole)
+                .HasConversion<string>()
+                .HasMaxLength(32)
+                .IsRequired()
+                .HasDefaultValue(Backend.Modules.Identity.Enums.UserRole.OperationsManager);
+
             builder.Property(u => u.Status)
                 .IsRequired()
                 .HasDefaultValue(Backend.Modules.Identity.Enums.UserStatus.Active);

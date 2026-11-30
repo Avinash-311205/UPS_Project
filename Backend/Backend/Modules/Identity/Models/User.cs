@@ -31,6 +31,8 @@ namespace Backend.Modules.Identity.Models
 
         public AccountType AccountType { get; set; } = AccountType.IAM;
 
+        public UserRole ApplicationRole { get; set; } = UserRole.OperationsManager;
+
         public UserStatus Status { get; set; } = UserStatus.Active;
 
         [Required]

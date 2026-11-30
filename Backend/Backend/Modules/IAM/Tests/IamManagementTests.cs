@@ -37,7 +37,9 @@ namespace Backend.Modules.IAM.Tests
 
         public Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken = default)
         {
-            return Task.FromResult(_users.FirstOrDefault(u => u.Email.Equals(email.Trim(), StringComparison.OrdinalIgnoreCase)));
+            return Task.FromResult(_users.FirstOrDefault(u =>
+                u.Email.Equals(email.Trim(), StringComparison.OrdinalIgnoreCase) ||
+                u.Username.Equals(email.Trim(), StringComparison.OrdinalIgnoreCase)));
         }
 
         public Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken = default)
@@ -142,6 +144,7 @@ namespace Backend.Modules.IAM.Tests
                     Username = "OrgFounder",
                     Email = "founder@testorg.com",
                     Password = "SecurePassword123!",
+                    Role = "security-admin",
                     TenantName = "Test Logistics Group"
                 };
 
@@ -149,6 +152,7 @@ namespace Backend.Modules.IAM.Tests
                 if (createdUser == null) throw new Exception("User registration returned null.");
                 if (createdUser.AccountType != AccountType.Root) throw new Exception($"Expected Root account type, got {createdUser.AccountType}.");
                 if (createdUser.Status != UserStatus.Active) throw new Exception($"Expected Active status, got {createdUser.Status}.");
+                if (createdUser.ApplicationRole != UserRole.SecurityAdmin) throw new Exception($"Expected SecurityAdmin role, got {createdUser.ApplicationRole}.");
                 if (string.IsNullOrWhiteSpace(createdUser.SecurityStamp)) throw new Exception("SecurityStamp was not generated.");
                 if (!createdUser.TenantId.HasValue) throw new Exception("TenantId was not assigned during registration.");
             });
@@ -179,6 +183,7 @@ namespace Backend.Modules.IAM.Tests
                     Email = "op1@logistics.com",
                     TenantId = tenantId,
                     AccountType = AccountType.IAM,
+                    ApplicationRole = UserRole.HubOperator,
                     Status = UserStatus.Active,
                     SecurityStamp = Guid.NewGuid().ToString(),
                     CreatedAt = DateTime.UtcNow
@@ -196,7 +201,11 @@ namespace Backend.Modules.IAM.Tests
                 var iamLogin = authService.LoginAsync(new LoginDTO { Email = "op1@logistics.com", Password = "IamPass123!" }).GetAwaiter().GetResult();
                 if (iamLogin == null) throw new Exception("IAM login failed.");
                 if (iamLogin.Value.User.AccountType != AccountType.IAM) throw new Exception("IAM login did not return AccountType.IAM.");
+                if (iamLogin.Value.User.ApplicationRole != UserRole.HubOperator) throw new Exception("IAM login did not return the saved application role.");
                 if (string.IsNullOrWhiteSpace(iamLogin.Value.Token)) throw new Exception("Token was empty.");
+
+                var usernameLogin = authService.LoginAsync(new LoginDTO { Email = "Operator1", Password = "IamPass123!" }).GetAwaiter().GetResult();
+                if (usernameLogin == null) throw new Exception("Username sign in failed.");
             });
 
             // Test 3: Inactive accounts are prohibited from authenticating
