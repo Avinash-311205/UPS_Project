@@ -85,7 +85,7 @@ namespace Backend.Modules.Identity.Tests
             // 5. Verify creating a logistics system succeeds under this tenant context
             using var tenantDb = new AppDbContext(
                 new DbContextOptionsBuilder<AppDbContext>()
-                    .UseMySQL("Server=localhost;Database=resiliencex;Uid=root;Pwd=Aditya@2005;", opt =>
+                    .UseMySQL(db.Database.GetDbConnection().ConnectionString, opt =>
                     {
                         opt.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName);
                     }).Options,
