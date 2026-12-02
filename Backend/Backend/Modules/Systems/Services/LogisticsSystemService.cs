@@ -28,7 +28,7 @@ namespace Backend.Modules.Systems.Services
                 return Enumerable.Empty<LogisticsSystemResponseDTO>();
             }
 
-            var systems = await _repository.GetAllAsync(cancellationToken);
+            var systems = await _repository.GetAllAsync(_tenantContext.TenantId.Value, cancellationToken);
             if (!includeInactive)
             {
                 systems = systems.Where(s => s.LifecycleStatus == SystemLifecycleStatus.Active);

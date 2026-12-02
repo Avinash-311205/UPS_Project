@@ -17,9 +17,9 @@ namespace Backend.Modules.Systems.Tests
     {
         private readonly List<LogisticsSystem> _systems = new();
 
-        public Task<IEnumerable<LogisticsSystem>> GetAllAsync(CancellationToken cancellationToken = default)
+        public Task<IEnumerable<LogisticsSystem>> GetAllAsync(Guid tenantId, CancellationToken cancellationToken = default)
         {
-            return Task.FromResult<IEnumerable<LogisticsSystem>>(_systems.ToList());
+            return Task.FromResult<IEnumerable<LogisticsSystem>>(_systems.Where(s => s.TenantId == tenantId).ToList());
         }
 
         public Task<LogisticsSystem?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
@@ -157,13 +157,13 @@ namespace Backend.Modules.Systems.Tests
                 if (success) throw new Exception("Creation must fail for invalid SystemType enum");
             });
 
-            // Test 5: Retrieve all systems
-            RunTest("GetAllAsync returns systems for caller tenant", () =>
+            // Test 5: Retrieve systems only for caller tenant
+            RunTest("GetAllAsync returns only systems belonging to caller tenant", () =>
             {
                 var tenantA = Guid.NewGuid();
+                var tenantB = Guid.NewGuid();
                 var repo = new InMemoryLogisticsSystemRepository();
-                var context = new MockTenantContext { TenantId = tenantA };
-                var service = new LogisticsSystemService(repo, context);
+                var service = new LogisticsSystemService(repo, new MockTenantContext { TenantId = tenantA });
 
                 service.CreateAsync(new CreateLogisticsSystemDTO
                 {
@@ -183,8 +183,20 @@ namespace Backend.Modules.Systems.Tests
                     LifecycleStatus = SystemLifecycleStatus.Active
                 }).GetAwaiter().GetResult();
 
+                new LogisticsSystemService(repo, new MockTenantContext { TenantId = tenantB })
+                    .CreateAsync(new CreateLogisticsSystemDTO
+                    {
+                        Name = "Another Tenant System",
+                        SystemType = SystemType.ERP,
+                        Criticality = SystemCriticality.Medium,
+                        Environment = SystemEnvironment.Production,
+                        LifecycleStatus = SystemLifecycleStatus.Active
+                    }).GetAwaiter().GetResult();
+
                 var systems = service.GetAllAsync().GetAwaiter().GetResult().ToList();
                 if (systems.Count != 2) throw new Exception($"Expected 2 systems, found {systems.Count}");
+                if (systems.Any(system => system.TenantId != tenantA))
+                    throw new Exception("Systems from another tenant were returned.");
             });
 
             // Test 6: Retrieve by ID

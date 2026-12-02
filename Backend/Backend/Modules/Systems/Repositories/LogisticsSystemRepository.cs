@@ -14,10 +14,11 @@ namespace Backend.Modules.Systems.Repositories
             _context = context;
         }
 
-        public async Task<IEnumerable<LogisticsSystem>> GetAllAsync(CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<LogisticsSystem>> GetAllAsync(Guid tenantId, CancellationToken cancellationToken = default)
         {
             return await _context.Systems
                 .AsNoTracking()
+                .Where(s => s.TenantId == tenantId)
                 .OrderBy(s => s.Name)
                 .ToListAsync(cancellationToken);
         }

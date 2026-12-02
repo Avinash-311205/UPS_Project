@@ -52,7 +52,7 @@ namespace Backend.Modules.Graph.Services
             }
 
             // 3. Load all systems for the tenant
-            var allSystems = await _systemRepository.GetAllAsync(cancellationToken);
+            var allSystems = await _systemRepository.GetAllAsync(currentTenantId, cancellationToken);
             var systemsMap = allSystems
                 .Where(s => s.TenantId == currentTenantId)
                 .ToDictionary(s => s.Id);

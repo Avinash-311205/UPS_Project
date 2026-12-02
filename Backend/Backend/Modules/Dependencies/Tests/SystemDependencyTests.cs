@@ -64,9 +64,9 @@ namespace Backend.Modules.Dependencies.Tests
 
         public void Seed(LogisticsSystem system) => _systems.Add(system);
 
-        public Task<IEnumerable<LogisticsSystem>> GetAllAsync(CancellationToken cancellationToken = default)
+        public Task<IEnumerable<LogisticsSystem>> GetAllAsync(Guid tenantId, CancellationToken cancellationToken = default)
         {
-            return Task.FromResult<IEnumerable<LogisticsSystem>>(_systems.ToList());
+            return Task.FromResult<IEnumerable<LogisticsSystem>>(_systems.Where(s => s.TenantId == tenantId).ToList());
         }
 
         public Task<LogisticsSystem?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)

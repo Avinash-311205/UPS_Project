@@ -21,9 +21,11 @@ import { LoadingSpinner, ErrorBanner, EmptyState } from '../components/CommonSta
 
 interface SystemsPageProps {
   onNavigate: (page: Page, systemId?: string) => void
+  canManage: boolean
+  canRunImpactAnalysis: boolean
 }
 
-export default function SystemsPage({ onNavigate }: SystemsPageProps) {
+export default function SystemsPage({ onNavigate, canManage, canRunImpactAnalysis }: SystemsPageProps) {
   const [systems, setSystems] = useState<LogisticsSystemResponseDTO[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -197,13 +199,15 @@ export default function SystemsPage({ onNavigate }: SystemsPageProps) {
           <p>Inventory, technical classification, criticality tiers and operational state of logistics systems.</p>
         </div>
 
-        <button
-          type="button"
-          className="cc-button cc-button-primary"
-          onClick={handleOpenRegister}
-        >
-          + REGISTER NEW SYSTEM
-        </button>
+        {canManage && (
+          <button
+            type="button"
+            className="cc-button cc-button-primary"
+            onClick={handleOpenRegister}
+          >
+            + REGISTER NEW SYSTEM
+          </button>
+        )}
       </div>
 
       {actionSuccess && (
@@ -298,20 +302,24 @@ export default function SystemsPage({ onNavigate }: SystemsPageProps) {
             </div>
 
             <div style={{ display: 'flex', gap: '8px' }}>
-              <button
-                type="button"
-                className="cc-button cc-button-sm"
-                onClick={() => onNavigate('ImpactAnalysis', selectedSystemForDetails.id)}
-              >
-                RUN BLAST RADIUS →
-              </button>
-              <button
-                type="button"
-                className="cc-button cc-button-sm"
-                onClick={() => handleOpenEdit(selectedSystemForDetails)}
-              >
-                EDIT SYSTEM
-              </button>
+              {canRunImpactAnalysis && (
+                <button
+                  type="button"
+                  className="cc-button cc-button-sm"
+                  onClick={() => onNavigate('ImpactAnalysis', selectedSystemForDetails.id)}
+                >
+                  RUN BLAST RADIUS →
+                </button>
+              )}
+              {canManage && (
+                <button
+                  type="button"
+                  className="cc-button cc-button-sm"
+                  onClick={() => handleOpenEdit(selectedSystemForDetails)}
+                >
+                  EDIT SYSTEM
+                </button>
+              )}
               <button
                 type="button"
                 className="cc-button cc-button-sm"
@@ -388,7 +396,7 @@ export default function SystemsPage({ onNavigate }: SystemsPageProps) {
         <EmptyState
           title="NO MATCHING SYSTEMS FOUND"
           description="Adjust your search query or filter criteria, or register a new logistics system."
-          action={
+          action={canManage ? (
             <button
               type="button"
               className="cc-button cc-button-primary"
@@ -396,7 +404,7 @@ export default function SystemsPage({ onNavigate }: SystemsPageProps) {
             >
               + REGISTER NEW SYSTEM
             </button>
-          }
+          ) : undefined}
         />
       ) : (
         <div className="cc-table-container">
@@ -409,7 +417,7 @@ export default function SystemsPage({ onNavigate }: SystemsPageProps) {
                 <th>ENVIRONMENT</th>
                 <th>STATUS</th>
                 <th>CREATED</th>
-                <th style={{ textAlign: 'right' }}>OPERATIONAL ACTIONS</th>
+                {canManage && <th style={{ textAlign: 'right' }}>OPERATIONAL ACTIONS</th>}
               </tr>
             </thead>
             <tbody>
@@ -458,36 +466,44 @@ export default function SystemsPage({ onNavigate }: SystemsPageProps) {
                   <td style={{ fontFamily: 'var(--cc-font-mono)', fontSize: '11px', color: '#888888' }}>
                     {new Date(sys.createdAt).toLocaleDateString()}
                   </td>
+                  {canManage && (
                   <td style={{ textAlign: 'right' }}>
                     <div style={{ display: 'inline-flex', gap: '6px' }}>
-                      <button
-                        type="button"
-                        className="cc-button cc-button-sm"
-                        onClick={() => onNavigate('ImpactAnalysis', sys.id)}
-                        title="Simulate blast radius"
-                      >
-                        IMPACT →
-                      </button>
-                      <button
-                        type="button"
-                        className="cc-button cc-button-sm"
-                        onClick={() => handleOpenEdit(sys)}
-                        title="Modify parameters"
-                      >
-                        EDIT
-                      </button>
-                      {sys.lifecycleStatus === SystemLifecycleStatus.Active && (
+                      {canRunImpactAnalysis && (
                         <button
                           type="button"
-                          className="cc-button cc-button-sm cc-button-danger"
-                          onClick={() => setDeactivatingId(sys.id)}
-                          title="Soft deactivate system"
+                          className="cc-button cc-button-sm"
+                          onClick={() => onNavigate('ImpactAnalysis', sys.id)}
+                          title="Simulate blast radius"
                         >
-                          DEACTIVATE
+                          IMPACT →
                         </button>
+                      )}
+                      {canManage && (
+                        <>
+                          <button
+                            type="button"
+                            className="cc-button cc-button-sm"
+                            onClick={() => handleOpenEdit(sys)}
+                            title="Modify parameters"
+                          >
+                            EDIT
+                          </button>
+                          {sys.lifecycleStatus === SystemLifecycleStatus.Active && (
+                            <button
+                              type="button"
+                              className="cc-button cc-button-sm cc-button-danger"
+                              onClick={() => setDeactivatingId(sys.id)}
+                              title="Soft deactivate system"
+                            >
+                              DEACTIVATE
+                            </button>
+                          )}
+                        </>
                       )}
                     </div>
                   </td>
+                  )}
                 </tr>
               ))}
             </tbody>

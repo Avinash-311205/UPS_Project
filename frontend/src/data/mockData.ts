@@ -33,7 +33,7 @@ export const navItems: { label: Page; icon: string; group: string }[] = [
 export const pagesByRole: Record<UserRole, Page[]> = {
   'operations-manager': ['Overview', 'Shipments', 'Systems', 'Incidents', 'ImpactAnalysis', 'Operations', 'Continuity', 'Recovery'],
   'security-admin': ['Overview', 'Systems', 'Dependencies', 'Incidents', 'ImpactAnalysis', 'Continuity', 'Recovery'],
-  'hub-operator': ['Overview', 'Shipments', 'Incidents', 'Continuity'],
+  'hub-operator': ['Overview', 'Shipments', 'Systems', 'Incidents', 'Continuity'],
 }
 export const operatorShipmentIds = ['SHP-28487', 'SHP-28451']
 export const workflowStorageKeys = {

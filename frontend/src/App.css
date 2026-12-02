@@ -947,7 +947,7 @@ a {
 }
 
 .panel {
-  background: #FFFFFF;
+  background: var(--bg-white);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-xl);
   padding: 24px;
@@ -1677,7 +1677,7 @@ a {
 }
 
 .shipment-summary-card {
-  background: #FFFFFF;
+  background: var(--bg-white);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
   padding: 18px 20px;
@@ -1738,7 +1738,7 @@ a {
   align-items: center;
   gap: 8px;
   padding: 6px 12px;
-  background: #FFFFFF;
+  background: var(--bg-surface);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   width: 240px;
@@ -1754,6 +1754,8 @@ a {
   outline: none;
   font-size: 12px;
   width: 100%;
+  background: transparent;
+  color: var(--text-primary);
 }
 
 .search-field svg {
@@ -1782,7 +1784,7 @@ a {
 }
 
 .filter-tabs button.filter-active {
-  background: #FFFFFF;
+  background: var(--bg-surface);
   color: var(--text-primary);
   font-weight: 600;
   box-shadow: var(--shadow-xs);
@@ -1806,7 +1808,7 @@ a {
 
 /* Continuity Workspace */
 .workspace-banner {
-  background: #FFFFFF;
+  background: var(--bg-white);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
   padding: 24px;
@@ -1825,7 +1827,7 @@ a {
   width: 44px;
   height: 44px;
   border-radius: var(--radius-md);
-  background: #FFFFFF;
+  background: var(--bg-surface);
   color: var(--status-green);
   display: flex;
   align-items: center;
@@ -1852,7 +1854,7 @@ a {
   font-weight: 700;
   color: var(--status-green-text);
   padding: 4px 10px;
-  background: #FFFFFF;
+  background: var(--bg-surface);
   border: 1px solid var(--status-green-border);
   border-radius: var(--radius-full);
 }
@@ -1950,7 +1952,7 @@ a {
   align-items: center;
   gap: 14px;
   padding: 16px 20px;
-  background: #FFFFFF;
+  background: var(--bg-white);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
 }
@@ -2008,7 +2010,7 @@ a {
   align-items: center;
   gap: 18px;
   padding: 24px;
-  background: #FFFFFF;
+  background: var(--bg-white);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-xs);

@@ -4,7 +4,7 @@ namespace Backend.Modules.Systems.Interfaces
 {
     public interface ILogisticsSystemRepository
     {
-        Task<IEnumerable<LogisticsSystem>> GetAllAsync(CancellationToken cancellationToken = default);
+        Task<IEnumerable<LogisticsSystem>> GetAllAsync(Guid tenantId, CancellationToken cancellationToken = default);
 
         Task<LogisticsSystem?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
