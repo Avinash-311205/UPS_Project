@@ -131,7 +131,12 @@ export default function DashboardApp({ user, onLogout }: DashboardAppProps) {
           canRunImpactAnalysis={pagesByRole[user.role].includes('ImpactAnalysis')}
         />
       )}
-      {currentPage === 'Dependencies' && <DependenciesPage onNavigate={handleNavigate} />}
+      {currentPage === 'Dependencies' && (
+        <DependenciesPage
+          onNavigate={handleNavigate}
+          canManage={user.role !== 'hub-operator'}
+        />
+      )}
       {currentPage === 'Operations' && <BusinessOperationsPage onNavigate={handleNavigate} />}
       {currentPage === 'Incidents' && <IncidentsPage onNavigate={handleNavigate} />}
       {currentPage === 'ImpactAnalysis' && (

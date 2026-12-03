@@ -186,6 +186,29 @@ a {
   border-color: #F97316;
 }
 
+.button-reject {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  border-color: var(--border-default);
+}
+
+.button-reject:hover {
+  background: var(--status-red-light);
+  color: var(--status-red-text);
+  border-color: var(--status-red-border);
+}
+
+.button-approve {
+  background: var(--brand-amber);
+  color: #000000;
+  border-color: var(--brand-amber);
+}
+
+.button-approve:hover {
+  background: var(--brand-amber-light);
+  border-color: var(--brand-amber-light);
+}
+
 .text-button {
   background: none;
   border: 0;
@@ -2120,7 +2143,7 @@ a {
 .action-modal {
   width: 100%;
   max-width: 460px;
-  background: #FFFFFF;
+  background: var(--bg-surface);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-xl);
   padding: 28px;
@@ -2170,6 +2193,10 @@ a {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
+}
+
+.modal-actions .button-outline {
+  background: var(--bg-subtle);
 }
 
 /* =========================================================

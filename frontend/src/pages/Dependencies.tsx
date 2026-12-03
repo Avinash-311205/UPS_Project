@@ -13,6 +13,7 @@ import { LoadingSpinner, ErrorBanner, EmptyState } from '../components/CommonSta
 
 interface DependenciesPageProps {
   onNavigate: (page: Page, systemId?: string) => void
+  canManage: boolean
 }
 
 interface DependencyGraphNode {
@@ -117,7 +118,7 @@ function buildDependencyGraph(dependencies: SystemDependencyResponseDTO[]): Depe
   return { nodes, edges, width, height }
 }
 
-export default function DependenciesPage({ onNavigate }: DependenciesPageProps) {
+export default function DependenciesPage({ onNavigate, canManage }: DependenciesPageProps) {
   const [dependencies, setDependencies] = useState<SystemDependencyResponseDTO[]>([])
   const [systems, setSystems] = useState<LogisticsSystemResponseDTO[]>([])
   const [loading, setLoading] = useState(true)
@@ -127,7 +128,7 @@ export default function DependenciesPage({ onNavigate }: DependenciesPageProps) 
   // Filters & View Mode
   const [searchTerm, setSearchTerm] = useState('')
   const [typeFilter, setTypeFilter] = useState<string>('all')
-  const [viewMode, setViewMode] = useState<'table' | 'visual'>('table')
+  const [viewMode, setViewMode] = useState<'table' | 'visual'>('visual')
 
   // Modals
   const [isAddOpen, setIsAddOpen] = useState(false)
@@ -306,15 +307,17 @@ export default function DependenciesPage({ onNavigate }: DependenciesPageProps) 
             </button>
           </div>
 
-          <button
-            type="button"
-            className="cc-button cc-button-primary"
-            onClick={handleOpenAdd}
-            disabled={activeSystems.length < 2}
-            title={activeSystems.length < 2 ? 'At least 2 active systems required' : undefined}
-          >
-            + MAP DEPENDENCY
-          </button>
+          {canManage && (
+            <button
+              type="button"
+              className="cc-button cc-button-primary"
+              onClick={handleOpenAdd}
+              disabled={activeSystems.length < 2}
+              title={activeSystems.length < 2 ? 'At least 2 active systems required' : undefined}
+            >
+              + MAP DEPENDENCY
+            </button>
+          )}
         </div>
       </div>
 
@@ -370,10 +373,12 @@ export default function DependenciesPage({ onNavigate }: DependenciesPageProps) 
           description={
             activeSystems.length < 2
               ? 'At least two active logistics systems must be registered before dependency edges can be defined.'
-              : 'Define dependency linkages to enable Graph Engine traversal and downstream impact simulation.'
+              : canManage
+                ? 'Define dependency linkages to enable Graph Engine traversal and downstream impact simulation.'
+                : 'No dependency relationships have been recorded for the systems inventory.'
           }
           action={
-            activeSystems.length >= 2 ? (
+            canManage && activeSystems.length >= 2 ? (
               <button
                 type="button"
                 className="cc-button cc-button-primary"
@@ -442,20 +447,24 @@ export default function DependenciesPage({ onNavigate }: DependenciesPageProps) 
                       >
                         SIMULATE →
                       </button>
-                      <button
-                        type="button"
-                        className="cc-button cc-button-sm"
-                        onClick={() => handleOpenEdit(dep)}
-                      >
-                        EDIT
-                      </button>
-                      <button
-                        type="button"
-                        className="cc-button cc-button-sm cc-button-danger"
-                        onClick={() => setDeletingId(dep.id)}
-                      >
-                        DELETE
-                      </button>
+                      {canManage && (
+                        <>
+                          <button
+                            type="button"
+                            className="cc-button cc-button-sm"
+                            onClick={() => handleOpenEdit(dep)}
+                          >
+                            EDIT
+                          </button>
+                          <button
+                            type="button"
+                            className="cc-button cc-button-sm cc-button-danger"
+                            onClick={() => setDeletingId(dep.id)}
+                          >
+                            DELETE
+                          </button>
+                        </>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -553,22 +562,24 @@ export default function DependenciesPage({ onNavigate }: DependenciesPageProps) 
                   {dep.dependentSystem?.name || dep.dependentSystemId}
                 </span>
                 <StatusBadge type="dependencyType" value={dep.dependencyType} />
-                <div className="cc-graph-actions">
-                  <button
-                    type="button"
-                    className="cc-button cc-button-sm"
-                    onClick={() => handleOpenEdit(dep)}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="cc-button cc-button-sm cc-button-danger"
-                    onClick={() => setDeletingId(dep.id)}
-                  >
-                    Delete
-                  </button>
-                </div>
+                {canManage && (
+                  <div className="cc-graph-actions">
+                    <button
+                      type="button"
+                      className="cc-button cc-button-sm"
+                      onClick={() => handleOpenEdit(dep)}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="cc-button cc-button-sm cc-button-danger"
+                      onClick={() => setDeletingId(dep.id)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                )}
               </article>
             ))}
           </div>
@@ -576,7 +587,7 @@ export default function DependenciesPage({ onNavigate }: DependenciesPageProps) 
       )}
 
       {/* Add Dependency Modal */}
-      <Modal
+      {canManage && <Modal
         isOpen={isAddOpen}
         title="MAP SYSTEM DEPENDENCY"
         onClose={() => setIsAddOpen(false)}
@@ -652,10 +663,10 @@ export default function DependenciesPage({ onNavigate }: DependenciesPageProps) 
             </select>
           </div>
         </form>
-      </Modal>
+      </Modal>}
 
       {/* Edit Dependency Modal */}
-      <Modal
+      {canManage && <Modal
         isOpen={editingDep !== null}
         title="MODIFY DEPENDENCY CLASSIFICATION"
         onClose={() => setEditingDep(null)}
@@ -703,10 +714,10 @@ export default function DependenciesPage({ onNavigate }: DependenciesPageProps) 
             </select>
           </div>
         </form>
-      </Modal>
+      </Modal>}
 
       {/* Delete Confirmation Modal */}
-      <Modal
+      {canManage && <Modal
         isOpen={deletingId !== null}
         title="CONFIRM REMOVAL OF DEPENDENCY EDGE"
         onClose={() => setDeletingId(null)}
@@ -735,7 +746,7 @@ export default function DependenciesPage({ onNavigate }: DependenciesPageProps) 
           <br /><br />
           The Graph Engine will no longer traverse from provider to dependent during blast radius impact analysis.
         </p>
-      </Modal>
+      </Modal>}
     </div>
   )
 }
