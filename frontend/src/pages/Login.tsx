@@ -118,12 +118,48 @@ export default function LoginPage({
 
   return (
     <main className="auth-screen">
-      <header className="auth-wordmark" aria-label="ResilienceX">
-        <span className="auth-wordmark-mark">R<span>X</span></span>
-        <span>resilience<span className="auth-wordmark-accent">X</span></span>
-      </header>
+      <div className="auth-layout">
+        <section className="auth-story" aria-label="ResilienceX logistics continuity platform">
+          <header className="auth-wordmark" aria-label="ResilienceX">
+            <span className="auth-wordmark-mark"><span>R</span><span>X</span></span>
+            <span>Resilience<span className="auth-wordmark-accent">X</span></span>
+          </header>
+          <div className="auth-story-content">
+            <span className="auth-story-kicker"><span /> LOGISTICS RESILIENCE PLATFORM</span>
+            <h1>Keep every<br /><span>shipment moving.</span></h1>
+            <p>
+              One coordinated workspace to detect disruption, understand operational impact,
+              and keep essential logistics moving through recovery.
+            </p>
+            <div className="auth-network-panel" aria-label="Core logistics systems: TMS, WMS, EDI, Telematics, and YMS">
+              <div className="auth-network-heading">
+                <span>CONNECTED OPERATIONS</span>
+                <span>5 CORE SYSTEMS</span>
+              </div>
+              <div className="auth-system-list">
+                <span><i>T</i>TMS</span>
+                <span><i>W</i>WMS</span>
+                <span><i>E</i>EDI</span>
+                <span><i>V</i>Telematics</span>
+                <span><i>Y</i>YMS</span>
+              </div>
+              <div className="auth-network-flow">
+                <span>DETECT</span><b /><span>ASSESS</span><b /><span>CONTINUE</span><b /><span>RECOVER</span>
+              </div>
+            </div>
+          </div>
+          <div className="auth-story-footer">
+            <span className="auth-security-mark"><span /> ROLE-BASED OPERATIONAL ACCESS</span>
+            <span>Built for disruption. Designed for continuity.</span>
+          </div>
+        </section>
 
-      <section className="login-card" aria-labelledby="auth-heading">
+        <section className="auth-access">
+          <div className="auth-access-heading">
+            <span>WORKSPACE ACCESS</span>
+            <p>Sign in to your operations workspace</p>
+          </div>
+          <section className="login-card" aria-labelledby="auth-heading">
         <div className="auth-mode-switch" role="tablist" aria-label="Account access">
           <button
             type="button"
@@ -244,9 +280,10 @@ export default function LoginPage({
             {isRegister ? 'Sign in' : 'Request access'}
           </button>
         </p>
-      </section>
-
-      <p className="auth-caption">ResilienceX <span>·</span> Operational Resilience and Dependency Management.</p>
+          </section>
+          <p className="auth-caption">Protected access for logistics continuity teams.</p>
+        </section>
+      </div>
     </main>
   )
 }

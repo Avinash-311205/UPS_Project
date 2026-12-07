@@ -16,11 +16,29 @@ interface OverviewProps {
   role: UserRole
 }
 
+const simulationScenarios = [
+  { value: 'ddos', label: 'DDoS response' },
+  { value: 'ransomware', label: 'Ransomware response' },
+  { value: 'unauthorized-access', label: 'Unauthorized access' },
+  { value: 'suspicious-data-transfer', label: 'Suspicious data transfer' },
+  { value: 'system-outage', label: 'System outage' },
+] as const
+
+type SimulationScenario = (typeof simulationScenarios)[number]['value']
+
+const simulationScenarioLabels: Record<SimulationScenario, string> = {
+  ddos: 'DDoS',
+  ransomware: 'Ransomware',
+  'unauthorized-access': 'Unauthorized-access',
+  'suspicious-data-transfer': 'Suspicious data-transfer',
+  'system-outage': 'System-outage',
+}
+
 export default function OverviewPage({ onNavigate, role }: OverviewProps) {
   const [systems, setSystems] = useState<LogisticsSystemResponseDTO[]>([])
   const [incidents, setIncidents] = useState<IncidentResponseDTO[]>([])
   const [operations, setOperations] = useState<BusinessOperationResponseDTO[]>([])
-  const [simulationScenario, setSimulationScenario] = useState<'ddos' | 'ransomware'>('ddos')
+  const [simulationScenario, setSimulationScenario] = useState<SimulationScenario>('ddos')
   const [simulationActive, setSimulationActive] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -105,14 +123,14 @@ export default function OverviewPage({ onNavigate, role }: OverviewProps) {
                 aria-label="Simulation scenario"
                 value={simulationScenario}
                 onChange={(event) => {
-                  if (event.target.value === 'ddos' || event.target.value === 'ransomware') {
-                    setSimulationScenario(event.target.value)
-                  }
+                  const scenario = simulationScenarios.find((item) => item.value === event.target.value)
+                  if (scenario) setSimulationScenario(scenario.value)
                 }}
                 disabled={simulationActive}
               >
-                <option value="ddos">DDoS response</option>
-                <option value="ransomware">Ransomware response</option>
+                {simulationScenarios.map((scenario) => (
+                  <option key={scenario.value} value={scenario.value}>{scenario.label}</option>
+                ))}
               </select>
               <button
                 type="button"
@@ -125,7 +143,7 @@ export default function OverviewPage({ onNavigate, role }: OverviewProps) {
           </div>
           {simulationActive && (
             <p role="status" aria-live="polite">
-              {simulationScenario === 'ddos' ? 'DDoS' : 'Ransomware'} tabletop drill active. This is a local response exercise only; no production traffic or data is affected.
+              {simulationScenarioLabels[simulationScenario]} tabletop drill active. This is a local response exercise only; no production traffic or data is affected.
             </p>
           )}
         </section>
@@ -210,8 +228,10 @@ export default function OverviewPage({ onNavigate, role }: OverviewProps) {
 
             {activeIncidents.length === 0 ? (
               <EmptyState
-                title="ALL SYSTEMS NOMINAL"
-                description="No active disruption incidents reported for this workspace. Network telemetry indicates standard operating parameters."
+                title={error ? 'INCIDENT TELEMETRY UNAVAILABLE' : 'ALL SYSTEMS NOMINAL'}
+                description={error
+                  ? 'Incident status could not be verified because the telemetry request failed. Refresh after connectivity is restored.'
+                  : 'No active disruption incidents reported for this workspace. Network telemetry indicates standard operating parameters.'}
               />
             ) : (
               <div className="cc-table-container">
