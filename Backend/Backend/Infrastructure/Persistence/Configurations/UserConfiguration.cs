@@ -53,7 +53,7 @@ namespace Backend.Infrastructure.Persistence.Configurations
 
             builder.Property(u => u.RootTenantId)
                 .HasColumnType("char(36)")
-                .HasComputedColumnSql("CASE WHEN AccountType = 1 THEN TenantId ELSE NULL END", stored: true);
+                .HasComputedColumnSql("CASE WHEN AccountType = 1 THEN TenantId ELSE NULL END", stored: false);
 
             builder.HasIndex(u => u.RootTenantId)
                 .IsUnique()

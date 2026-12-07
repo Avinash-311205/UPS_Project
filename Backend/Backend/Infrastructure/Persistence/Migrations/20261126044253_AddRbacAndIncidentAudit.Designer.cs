@@ -145,7 +145,7 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("RootTenantId")
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("char(36)")
-                        .HasComputedColumnSql("CASE WHEN AccountType = 1 THEN TenantId ELSE NULL END", true);
+                        .HasComputedColumnSql("CASE WHEN AccountType = 1 THEN TenantId ELSE NULL END", false);
 
                     b.Property<string>("SecurityStamp")
                         .IsRequired()
