@@ -1,0 +1,150 @@
+/* ==========================================================================
+   RESILIENCEX — GLOBAL DESIGN TOKENS & BASE RESETS
+   Theme: Light coastal blue with crisp operational accents
+   ========================================================================== */
+
+:root {
+  --bg-matte: #F3F6FB;
+  --bg-primary: #F3F6FB;
+  --bg-secondary: #FFFFFF;
+  --bg-surface: #FFFFFF;
+  --bg-surface-elevated: #FFFFFF;
+  --bg-hover: #EAF0F8;
+  --page-bg: #F3F6FB;
+  --surface: #FFFFFF;
+
+  --text-primary: #17243A;
+  --text-secondary: #52627A;
+  --text-muted: #78869B;
+  --text-inverse: #FFFFFF;
+  --ink: #17243A;
+  --muted: #52627A;
+
+  --border-hairline: #E8EDF4;
+  --border-default: #DCE4EF;
+  --border-subtle: #E5EAF2;
+  --border-strong: #B9C6D8;
+  --border-focus: #3974D8;
+
+  --brand-amber: #2457C5;
+  --brand-amber-light: #3974D8;
+  --brand-amber-glow: rgba(36, 87, 197, 0.16);
+  --accent: #2457C5;
+  --accent-beige: #F3EBDD;
+
+  /* 5. Restrained Semantic Status Tokens */
+  --status-green: #13856F;
+  --status-green-bg: #E5F5F0;
+  --status-green-border: #A7DCCE;
+  --status-green-text: #126B5A;
+
+  --status-amber: #3974D8;
+  --status-amber-bg: #EAF1FF;
+  --status-amber-border: #B5C9F0;
+  --status-amber-text: #2457C5;
+
+  --status-red: #C54355;
+  --status-red-bg: #FCEBED;
+  --status-red-border: #E8AFB7;
+  --status-red-text: #9E2E3E;
+
+  --status-cyan: #3276C8;
+  --status-cyan-bg: #EAF3FF;
+  --status-cyan-border: #B3D0F2;
+  --status-cyan-text: #245A9E;
+
+  /* 6. Typography Stacks */
+  --font-sans: 'DM Sans', 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', Consolas, monospace;
+  --font-heading: 'Manrope', 'Segoe UI', sans-serif;
+  --font-subtext: 'DM Sans', 'Segoe UI', sans-serif;
+
+  --radius-sharp: 8px;
+  --radius-subtle: 6px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-full: 999px;
+
+  /* 8. Spacing Grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* 9. Transitions */
+  --transition-fast: 0.12s ease;
+  --transition-normal: 0.2s ease;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+  background-color: var(--bg-matte);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background-color: var(--bg-matte);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-heading);
+}
+
+.page-heading p,
+.login-heading p,
+.panel-header p,
+.cc-page-title-group p,
+.cc-page-subtitle,
+.workspace-banner p,
+.recovery-hero p,
+.static-heading p {
+  font-family: var(--font-subtext);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  border-radius: var(--radius-sharp);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+::selection {
+  color: #FFFFFF;
+  background: var(--brand-amber);
+}

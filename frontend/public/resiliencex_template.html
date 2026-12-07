@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ResilienceX — Global Freight & Logistics Operations</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            pitch: '#412f26',
+            carbon: '#4e392e',
+            signal: '#FFD400',
+            signalHover: '#F2C600',
+            surface: '#F7F7F7',
+            borderLight: '#E2E2E2'
+          },
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: Inter, Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Minimal base styles for crisp enterprise typography & SVG map interactions */
+    body {
+      background-color: #FFFFFF;
+      color: #412f26;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Freight Corridor SVG Styling */
+    .route-line {
+      stroke: #BDBDBD;
+      stroke-width: 2;
+      fill: none;
+      transition: stroke 0.2s ease, stroke-width 0.2s ease;
+    }
+
+    .route-line.active-route {
+      stroke: #412f26;
+      stroke-width: 3;
+    }
+
+    .route-line.alert-route {
+      stroke: #DC2626;
+      stroke-width: 2.5;
+      stroke-dasharray: 6 4;
+      animation: freightDash 1.4s linear infinite;
+    }
+
+    @keyframes freightDash {
+      to {
+        stroke-dashoffset: -20;
+      }
+    }
+
+    .hub-marker {
+      cursor: pointer;
+    }
+
+    .hub-marker:hover .hub-ring {
+      stroke: #FFD400;
+      stroke-width: 3;
+    }
+
+    /* Smooth Toast Transition */
+    #toast {
+      transform: translateY(130%);
+      opacity: 0;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    #toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-white text-pitch overflow-x-hidden">
+
+  <!-- ========================================================================
+       PITCH-BLACK GLOBAL NAVIGATION BAR
+       ======================================================================== -->
+  <header class="sticky top-0 z-40 bg-pitch text-white border-b-4 border-signal">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-4">
+        <!-- Brand Mark -->
+        <button onclick="switchView('overview')" class="flex items-center gap-3 text-left focus:outline-none group">
+          <div class="w-9 h-9 rounded bg-signal text-pitch flex items-center justify-center font-display font-extrabold text-lg tracking-tighter shrink-0">
+            RX
+          </div>
+          <div class="leading-tight">
+            <div class="font-display font-extrabold text-lg tracking-tight text-white">
+              RESILIENCE<span class="text-signal">X</span>
+            </div>
+            <div class="text-[10px] font-semibold uppercase tracking-[0.16em] text-neutral-400">
+              Global Logistics
+            </div>
+          </div>
+        </button>
+
+        <!-- Primary Navigation (Desktop) -->
+        <nav class="hidden md:flex items-center h-full gap-1" aria-label="Main Navigation">
+          <button data-tab="overview" onclick="switchView('overview')" class="nav-tab h-full px-4 text-sm font-semibold border-b-2 border-signal text-signal transition-colors">
+            Command Overview
+          </button>
+          <button data-tab="network" onclick="switchView('network')" class="nav-tab h-full px-4 text-sm font-medium border-b-2 border-transparent text-neutral-300 hover:text-white transition-colors">
+            Route Network
+          </button>
+          <button data-tab="tracking" onclick="switchView('tracking')" class="nav-tab h-full px-4 text-sm font-medium border-b-2 border-transparent text-neutral-300 hover:text-white transition-colors">
+            Live Tracking
+          </button>
+          <button data-tab="auth" onclick="switchView('auth')" class="nav-tab h-full px-4 text-sm font-medium border-b-2 border-transparent text-neutral-300 hover:text-white transition-colors">
+            Operator Portal
+          </button>
+        </nav>
+
+        <!-- Right Controls: Ops Status & User -->
+        <div class="flex items-center gap-3">
+          <div class="hidden sm:flex items-center gap-2 px-3 py-1 rounded bg-carbon border border-[#5a4236] text-xs font-semibold text-neutral-200">
+            <span class="w-2 h-2 rounded-full bg-signal"></span>
+            <span>DISPATCH LIVE</span>
+          </div>
+
+          <div class="flex items-center gap-2.5 pl-3 border-l border-[#5a4236]">
+            <div class="w-8 h-8 rounded bg-carbon border border-[#5a4236] text-signal font-display font-bold text-xs flex items-center justify-center">
+              AN
+            </div>
+            <div class="hidden sm:block leading-tight">
+              <div class="text-xs font-semibold text-white">Aditya NB</div>
+              <div class="text-[11px] text-neutral-300">Ops Director</div>
+            </div>
+            <button onclick="switchView('auth')" class="ml-1 px-2.5 py-1.5 rounded text-xs font-semibold bg-carbon hover:bg-signal hover:text-pitch border border-[#5a4236] transition-colors">
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Navigation Strip -->
+      <div class="flex md:hidden items-center gap-2 pb-3 overflow-x-auto">
+        <button data-tab="overview" onclick="switchView('overview')" class="nav-tab-mobile px-3 py-1.5 rounded text-xs font-bold bg-signal text-pitch whitespace-nowrap">
+          Command Overview
+        </button>
+        <button data-tab="network" onclick="switchView('network')" class="nav-tab-mobile px-3 py-1.5 rounded text-xs font-semibold bg-carbon text-neutral-300 whitespace-nowrap">
+          Route Network
+        </button>
+        <button data-tab="tracking" onclick="switchView('tracking')" class="nav-tab-mobile px-3 py-1.5 rounded text-xs font-semibold bg-carbon text-neutral-300 whitespace-nowrap">
+          Live Tracking
+        </button>
+        <button data-tab="auth" onclick="switchView('auth')" class="nav-tab-mobile px-3 py-1.5 rounded text-xs font-semibold bg-carbon text-neutral-300 whitespace-nowrap">
+          Operator Portal
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       VIEW 1: COMMAND OVERVIEW (MAIN LOGISTICS OPERATIONS DASHBOARD)
+       ======================================================================== -->
+  <main id="view-overview" class="flex-1 bg-white">
+    <!-- Sub-Header / Operational Action Bar -->
+    <div class="bg-surface border-b border-borderLight">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-neutral-500 mb-1">
+            <span>Global Control Tower</span>
+            <span>/</span>
+            <span class="text-pitch">Operations Overview</span>
+          </div>
+          <h1 class="font-display font-extrabold text-2xl sm:text-3xl tracking-tight text-pitch">
+            Freight Command Overview
+          </h1>
+          <p class="text-sm text-neutral-600 mt-1">
+            Real-time shipment visibility, port capacity monitoring, and exception management across active global lanes.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="sim-btn" onclick="toggleDisruptionDrill()" class="px-4 py-2.5 rounded-md bg-signal hover:bg-signalHover text-pitch font-bold text-sm border border-pitch/15 shadow-sm transition-colors inline-flex items-center gap-2">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+            <span id="sim-btn-label">Run Disruption Drill</span>
+          </button>
+          <button onclick="exportManifestCSV()" class="px-4 py-2.5 rounded-md bg-pitch hover:bg-carbon text-white font-semibold text-sm transition-colors inline-flex items-center gap-2">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            Export Manifest (CSV)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 space-y-7">
+      <!-- KPI METRICS ROW (4 COLUMNS) -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <!-- KPI 1 -->
+        <div class="bg-white border border-borderLight rounded-lg p-5 border-t-4 border-t-pitch shadow-sm">
+          <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-neutral-500">
+            <span>Active Shipments</span>
+            <span class="px-2 py-0.5 rounded bg-surface text-pitch border border-borderLight">+12 today</span>
+          </div>
+          <div class="mt-3 flex items-baseline justify-between">
+            <span class="font-display font-extrabold text-3xl text-pitch tabular-nums">1,428</span>
+            <span class="text-xs font-medium text-neutral-500">Air · Ocean · Rail</span>
+          </div>
+        </div>
+
+        <!-- KPI 2 -->
+        <div class="bg-white border border-borderLight rounded-lg p-5 border-t-4 border-t-signal shadow-sm">
+          <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-neutral-500">
+            <span>On-Time Delivery</span>
+            <span class="px-2 py-0.5 rounded bg-signal/25 text-pitch font-bold">SLA 97%</span>
+          </div>
+          <div class="mt-3 flex items-baseline justify-between">
+            <span id="otd-metric" class="font-display font-extrabold text-3xl text-pitch tabular-nums">98.4%</span>
+            <span id="otd-sub" class="text-xs font-semibold text-emerald-700">+1.4% vs target</span>
+          </div>
+        </div>
+
+        <!-- KPI 3 -->
+        <div class="bg-white border border-borderLight rounded-lg p-5 border-t-4 border-t-signal shadow-sm">
+          <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-neutral-500">
+            <span>Delayed Corridors</span>
+            <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">Monitor</span>
+          </div>
+          <div class="mt-3 flex items-baseline justify-between">
+            <span class="font-display font-extrabold text-3xl text-pitch tabular-nums">3</span>
+            <span class="text-xs font-medium text-neutral-500">North Sea · Malacca</span>
+          </div>
+        </div>
+
+        <!-- KPI 4 -->
+        <div class="bg-pitch text-white rounded-lg p-5 border-t-4 border-t-signal shadow-sm">
+          <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-neutral-400">
+            <span>Critical Exceptions</span>
+            <span id="critical-pill" class="px-2 py-0.5 rounded bg-red-600 text-white font-bold">ACTION REQ</span>
+          </div>
+          <div class="mt-3 flex items-center justify-between gap-2">
+            <span id="critical-count" class="font-display font-extrabold text-3xl text-signal tabular-nums">1</span>
+            <button id="isolate-btn" onclick="resolveCriticalAlert()" class="px-3 py-1.5 rounded bg-signal hover:bg-signalHover text-pitch font-bold text-xs transition-colors">
+              Reroute Corridor
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- MAIN OPERATIONS GRID: FREIGHT CORRIDOR MAP (8 COLS) + DISPATCH ALERTS (4 COLS) -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Global Corridor Network Map -->
+        <div class="lg:col-span-8 bg-white border border-borderLight rounded-lg overflow-hidden shadow-sm flex flex-col">
+          <div class="px-5 py-4 border-b border-borderLight flex flex-wrap items-center justify-between gap-3 bg-surface">
+            <div>
+              <h2 class="font-display font-bold text-base text-pitch">Global Freight Corridor Network</h2>
+              <p class="text-xs text-neutral-500">Select any logistics hub to inspect port throughput, customs queue, and connected lanes.</p>
+            </div>
+            <div class="flex items-center gap-4 text-xs font-semibold text-neutral-600">
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-pitch"></span> Nominal</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-signal border border-pitch/30"></span> Delayed</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-600"></span> Disruption</span>
+            </div>
+          </div>
+
+          <!-- Clean Schematic World Logistics SVG -->
+          <div class="p-4 sm:p-6 bg-white flex-1 flex flex-col justify-between">
+            <div class="w-full bg-surface border border-borderLight rounded-md p-3 relative overflow-hidden">
+              <svg viewBox="0 0 720 300" class="w-full h-auto block" aria-label="Global Freight Corridor Map">
+                <!-- Subtle Latitude / Longitude Grid -->
+                <g stroke="#E5E5E5" stroke-width="1">
+                  <line x1="0" y1="60" x2="720" y2="60" />
+                  <line x1="0" y1="120" x2="720" y2="120" />
+                  <line x1="0" y1="180" x2="720" y2="180" />
+                  <line x1="0" y1="240" x2="720" y2="240" />
+                  <line x1="120" y1="0" x2="120" y2="300" />
+                  <line x1="240" y1="0" x2="240" y2="300" />
+                  <line x1="360" y1="0" x2="360" y2="300" />
+                  <line x1="480" y1="0" x2="480" y2="300" />
+                  <line x1="600" y1="0" x2="600" y2="300" />
+                </g>
+
+                <!-- Simplified Abstract Continent Silhouettes (Clean Light Gray) -->
+                <g fill="#EAEAEA">
+                  <!-- North America -->
+                  <path d="M55,55 L175,48 L195,95 L155,145 L105,155 L70,115 Z" />
+                  <!-- Europe -->
+                  <path d="M300,45 L415,42 L430,98 L365,112 L310,98 Z" />
+                  <!-- Asia / India / SE Asia -->
+                  <path d="M435,62 L630,68 L655,148 L595,215 L525,195 L465,155 Z" />
+                </g>
+
+                <!-- Shipping & Air Corridors -->
+                <g id="corridor-lines">
+                  <path id="lane-bos-rtm" class="route-line" d="M 155 102 Q 245 55 342 74" />
+                  <path id="lane-bos-zrh" class="route-line" d="M 155 102 Q 250 120 355 102" />
+                  <path id="lane-rtm-waw" class="route-line alert-route" d="M 342 74 L 402 76" />
+                  <path id="lane-zrh-waw" class="route-line" d="M 355 102 L 402 76" />
+                  <path id="lane-waw-hyd" class="route-line" d="M 402 76 Q 465 110 515 162" />
+                  <path id="lane-hyd-sin" class="route-line" d="M 515 162 L 605 204" />
+                  <path id="lane-zrh-sin" class="route-line" d="M 355 102 Q 490 190 605 204" />
+                </g>
+
+                <!-- Hub 1: Boston Port -->
+                <g class="hub-marker" onclick="selectHub('BOS-US', 'Boston Maritime & Air Hub', '98.8% On-Time · 312 Active Containers', 'Nominal', ['lane-bos-rtm', 'lane-bos-zrh'])">
+                  <circle class="hub-ring" cx="155" cy="102" r="11" fill="#FFFFFF" stroke="#412f26" stroke-width="2" />
+                  <circle cx="155" cy="102" r="5" fill="#412f26" />
+                  <rect x="122" y="118" width="66" height="18" rx="3" fill="#412f26" />
+                  <text x="155" y="130" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="700">BOSTON</text>
+                </g>
+
+                <!-- Hub 2: Rotterdam Port (Disruption) -->
+                <g class="hub-marker" onclick="selectHub('RTM-NL', 'Rotterdam Europort Terminal 4', 'Congestion +6h · Reefer Dock Bottleneck', 'Disruption', ['lane-bos-rtm', 'lane-rtm-waw'])">
+                  <circle class="hub-ring" cx="342" cy="74" r="12" fill="#FEE2E2" stroke="#DC2626" stroke-width="2.5" />
+                  <circle cx="342" cy="74" r="5.5" fill="#DC2626" />
+                  <rect x="295" y="42" width="94" height="18" rx="3" fill="#DC2626" />
+                  <text x="342" y="54" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="700">ROTTERDAM (!)</text>
+                </g>
+
+                <!-- Hub 3: Zurich Air Cargo -->
+                <g class="hub-marker" onclick="selectHub('ZRH-CH', 'Zurich Air Freight Terminal', '100% Cold-Chain Capacity · 0m Customs Wait', 'Nominal', ['lane-bos-zrh', 'lane-zrh-waw', 'lane-zrh-sin'])">
+                  <circle class="hub-ring" cx="355" cy="102" r="10" fill="#FFFFFF" stroke="#412f26" stroke-width="2" />
+                  <circle cx="355" cy="102" r="4.5" fill="#412f26" />
+                  <rect x="323" y="117" width="64" height="18" rx="3" fill="#412f26" />
+                  <text x="355" y="129" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="700">ZURICH</text>
+                </g>
+
+                <!-- Hub 4: Warsaw Central Hub -->
+                <g class="hub-marker" onclick="selectHub('WAW-PL', 'Warsaw Central Distribution Hub', 'Primary EU Rail & Air Dispatch · 99.4% SLA', 'Nominal', ['lane-rtm-waw', 'lane-zrh-waw', 'lane-waw-hyd'])">
+                  <circle class="hub-ring" cx="402" cy="76" r="12" fill="#FFD400" stroke="#412f26" stroke-width="2.5" />
+                  <circle cx="402" cy="76" r="4.5" fill="#412f26" />
+                  <rect x="418" y="67" width="68" height="18" rx="3" fill="#412f26" />
+                  <text x="452" y="79" text-anchor="middle" fill="#FFD400" font-size="9.5" font-weight="700">WARSAW</text>
+                </g>
+
+                <!-- Hub 5: Hyderabad Cargo Hub -->
+                <g class="hub-marker" onclick="selectHub('HYD-IN', 'Hyderabad Pharma & Cargo Hub', '99.5% Dispatch Accuracy · 184 Active Lots', 'Nominal', ['lane-waw-hyd', 'lane-hyd-sin'])">
+                  <circle class="hub-ring" cx="515" cy="162" r="10" fill="#FFFFFF" stroke="#412f26" stroke-width="2" />
+                  <circle cx="515" cy="162" r="4.5" fill="#412f26" />
+                  <rect x="475" y="177" width="80" height="18" rx="3" fill="#412f26" />
+                  <text x="515" y="189" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="700">HYDERABAD</text>
+                </g>
+
+                <!-- Hub 6: Singapore Port (Delayed) -->
+                <g class="hub-marker" onclick="selectHub('SIN-SG', 'Port of Singapore APAC Hub', 'Customs Queue +3h 45m · Berth Congestion', 'Delayed', ['lane-hyd-sin', 'lane-zrh-sin'])">
+                  <circle class="hub-ring" cx="605" cy="204" r="11" fill="#FFD400" stroke="#412f26" stroke-width="2" />
+                  <circle cx="605" cy="204" r="4.5" fill="#412f26" />
+                  <rect x="562" y="220" width="86" height="18" rx="3" fill="#FFD400" />
+                  <text x="605" y="232" text-anchor="middle" fill="#412f26" font-size="9.5" font-weight="800">SINGAPORE</text>
+                </g>
+              </svg>
+            </div>
+
+            <!-- Selected Hub Inspector Strip -->
+            <div class="mt-4 px-4 py-3 rounded-md bg-pitch text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="flex items-center gap-3">
+                <span id="hub-code-badge" class="px-2 py-0.5 rounded bg-signal text-pitch font-mono font-bold text-xs">WAW-PL</span>
+                <span id="hub-name-text" class="text-sm font-semibold">Warsaw Central Distribution Hub</span>
+              </div>
+              <span id="hub-status-text" class="text-xs font-medium text-neutral-300">Primary EU Rail &amp; Air Dispatch · 99.4% SLA</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Panel: Priority Dispatch & Exception Feed (4 COLS) -->
+        <div class="lg:col-span-4 bg-white border border-borderLight rounded-lg overflow-hidden shadow-sm flex flex-col">
+          <div class="px-5 py-4 bg-pitch text-white flex items-center justify-between">
+            <h2 class="font-display font-bold text-sm uppercase tracking-wider">Priority Dispatch Alerts</h2>
+            <span class="px-2 py-0.5 rounded bg-signal text-pitch font-bold text-[11px]">LIVE QUEUE</span>
+          </div>
+
+          <div class="divide-y divide-borderLight flex-1">
+            <!-- Alert 1 -->
+            <div class="p-4 hover:bg-surface transition-colors">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="font-mono text-xs font-bold text-pitch">RX-8841-EU</span>
+                <span class="px-2 py-0.5 rounded bg-red-100 text-red-800 text-[11px] font-bold">CRITICAL</span>
+              </div>
+              <p class="text-sm font-bold text-pitch">Rotterdam Pier 4 Reefer Delay</p>
+              <p class="text-xs text-neutral-600 mt-1">
+                Container temperature variance +1.8°C during port transfer. Alternate air-freight slot via Zurich available.
+              </p>
+              <div class="mt-3 flex items-center gap-2">
+                <button onclick="openShipmentModal(0)" class="px-3 py-1.5 rounded bg-pitch hover:bg-carbon text-white text-xs font-semibold transition-colors">
+                  Inspect Waybill
+                </button>
+                <button onclick="resolveCriticalAlert()" class="px-3 py-1.5 rounded bg-signal hover:bg-signalHover text-pitch text-xs font-bold transition-colors">
+                  Divert to Zurich
+                </button>
+              </div>
+            </div>
+
+            <!-- Alert 2 -->
+            <div class="p-4 hover:bg-surface transition-colors">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="font-mono text-xs font-bold text-pitch">RX-8849-AP</span>
+                <span class="px-2 py-0.5 rounded bg-signal/40 text-pitch text-[11px] font-bold">DELAYED</span>
+              </div>
+              <p class="text-sm font-bold text-pitch">Singapore Customs Clearance Queue</p>
+              <p class="text-xs text-neutral-600 mt-1">
+                Malacca Strait vessel arrival backlog adding 3h 45m to berth clearance. Cargo integrity verified.
+              </p>
+              <div class="mt-3">
+                <button onclick="openShipmentModal(1)" class="px-3 py-1.5 rounded border border-pitch text-pitch hover:bg-pitch hover:text-white text-xs font-semibold transition-colors">
+                  View Customs Docs
+                </button>
+              </div>
+            </div>
+
+            <!-- Alert 3 -->
+            <div class="p-4 hover:bg-surface transition-colors">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="font-mono text-xs font-bold text-pitch">SYS-SLA</span>
+                <span class="px-2 py-0.5 rounded bg-surface border border-borderLight text-neutral-700 text-[11px] font-bold">INFO</span>
+              </div>
+              <p class="text-sm font-bold text-pitch">Transatlantic Air Corridor Clear</p>
+              <p class="text-xs text-neutral-600 mt-1">
+                Boston → Zurich priority air cargo flights operating 18 minutes ahead of schedule.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACTIVE SHIPMENT MANIFEST TABLE -->
+      <section class="bg-white border border-borderLight rounded-lg shadow-sm overflow-hidden">
+        <div class="px-5 py-4 bg-surface border-b border-borderLight flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 class="font-display font-bold text-base text-pitch">Active Freight Manifest</h2>
+            <p class="text-xs text-neutral-500">Click any shipment row to inspect waybill telemetry, customs status, or authorize rerouting.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <!-- Search Input -->
+            <div class="relative">
+              <input
+                id="manifest-search"
+                type="text"
+                oninput="renderShipmentTable()"
+                placeholder="Search Waybill, Cargo, Port..."
+                class="w-full sm:w-64 pl-3 pr-3 py-2 text-xs rounded-md border border-neutral-300 bg-white text-pitch placeholder-neutral-400 focus:outline-none focus:border-pitch focus:ring-1 focus:ring-pitch"
+              />
+            </div>
+
+            <!-- Filter Buttons -->
+            <div class="inline-flex rounded-md border border-neutral-300 bg-white p-0.5 text-xs font-semibold">
+              <button onclick="setFilter('All')" data-filter="All" class="filter-btn px-2.5 py-1.5 rounded bg-pitch text-signal">All</button>
+              <button onclick="setFilter('On Schedule')" data-filter="On Schedule" class="filter-btn px-2.5 py-1.5 rounded text-neutral-600 hover:text-pitch">On Schedule</button>
+              <button onclick="setFilter('Delayed')" data-filter="Delayed" class="filter-btn px-2.5 py-1.5 rounded text-neutral-600 hover:text-pitch">Delayed</button>
+              <button onclick="setFilter('Critical')" data-filter="Critical" class="filter-btn px-2.5 py-1.5 rounded text-neutral-600 hover:text-pitch">Critical</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-pitch text-white text-[11px] font-bold uppercase tracking-wider">
+                <th class="py-3.5 px-5">Waybill ID</th>
+                <th class="py-3.5 px-5">Freight &amp; Mode</th>
+                <th class="py-3.5 px-5">Origin → Destination</th>
+                <th class="py-3.5 px-5">Condition / Temp</th>
+                <th class="py-3.5 px-5">ETA &amp; Variance</th>
+                <th class="py-3.5 px-5">Status</th>
+                <th class="py-3.5 px-5 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="shipment-table-body" class="divide-y divide-borderLight text-sm">
+              <!-- Populated by JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ========================================================================
+       VIEW 2 & 3: ROUTE NETWORK & LIVE TRACKING SUB-VIEWS
+       ======================================================================== -->
+  <section id="view-secondary" class="flex-1 bg-white hidden">
+    <div class="bg-surface border-b border-borderLight">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex items-center justify-between flex-wrap gap-4">
+        <div>
+          <span id="subview-badge" class="inline-block px-2.5 py-0.5 rounded bg-signal text-pitch font-bold text-xs uppercase tracking-wider mb-2">
+            OPERATIONS MODULE
+          </span>
+          <h2 id="subview-title" class="font-display font-extrabold text-2xl text-pitch">Global Route Network</h2>
+          <p id="subview-desc" class="text-sm text-neutral-600 mt-1 max-w-2xl">
+            Carrier capacity allocation, multi-modal transit corridors, and customs brokerage checkpoints.
+          </p>
+        </div>
+        <button onclick="switchView('overview')" class="px-4 py-2 rounded-md bg-pitch hover:bg-carbon text-white text-sm font-semibold transition-colors">
+          ← Back to Command Overview
+        </button>
+      </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="border border-borderLight rounded-lg p-5 bg-white border-t-4 border-t-pitch">
+          <div class="text-xs font-bold uppercase text-neutral-500">Ocean Freight Capacity</div>
+          <div class="font-display font-extrabold text-2xl text-pitch mt-2">86.4% Utilized</div>
+          <p class="text-xs text-neutral-600 mt-1">18 active vessels across EU–APAC and Transatlantic lanes.</p>
+        </div>
+        <div class="border border-borderLight rounded-lg p-5 bg-white border-t-4 border-t-signal">
+          <div class="text-xs font-bold uppercase text-neutral-500">Priority Air Freight</div>
+          <div class="font-display font-extrabold text-2xl text-pitch mt-2">99.1% On-Time</div>
+          <p class="text-xs text-neutral-600 mt-1">Dedicated cold-chain charter slots locked at Zurich &amp; Boston.</p>
+        </div>
+        <div class="border border-borderLight rounded-lg p-5 bg-white border-t-4 border-t-pitch">
+          <div class="text-xs font-bold uppercase text-neutral-500">Customs Pre-Clearance</div>
+          <div class="font-display font-extrabold text-2xl text-pitch mt-2">412 Shipments</div>
+          <p class="text-xs text-neutral-600 mt-1">Automated EDI manifests verified 24h prior to port arrival.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       VIEW 4: OPERATOR LOGIN / ACCESS PORTAL
+       ======================================================================== -->
+  <section id="view-auth" class="flex-1 bg-surface hidden flex items-center justify-center px-4 py-12">
+    <div class="w-full max-w-md bg-white border border-borderLight rounded-lg shadow-lg overflow-hidden">
+      <div class="bg-pitch text-white p-6 border-b-4 border-signal">
+        <div class="flex items-center gap-3 mb-2">
+          <div class="w-8 h-8 rounded bg-signal text-pitch flex items-center justify-center font-display font-extrabold text-sm">RX</div>
+          <span class="font-display font-extrabold text-lg">RESILIENCE<span class="text-signal">X</span></span>
+        </div>
+        <h2 class="font-display font-bold text-xl">Logistics Operator Portal</h2>
+        <p class="text-xs text-neutral-400 mt-1">Sign in with your corporate dispatch credentials.</p>
+      </div>
+
+      <div class="p-6">
+        <!-- Sign In / Register Switcher -->
+        <div class="grid grid-cols-2 bg-surface p-1 rounded-md border border-borderLight mb-5">
+          <button type="button" id="tab-signin" onclick="setAuthMode('signin')" class="py-2 text-xs font-bold rounded bg-pitch text-signal transition-colors">
+            Sign In
+          </button>
+          <button type="button" id="tab-register" onclick="setAuthMode('register')" class="py-2 text-xs font-bold rounded text-neutral-600 hover:text-pitch transition-colors">
+            Request Access
+          </button>
+        </div>
+
+        <form onsubmit="handleAuthSubmit(event)" class="space-y-4">
+          <div id="register-field" class="hidden">
+            <label for="op-fullname" class="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1.5">Full Name</label>
+            <input id="op-fullname" type="text" placeholder="e.g. Sarah Jenkins" class="w-full px-3.5 py-2.5 text-sm rounded-md border border-neutral-300 focus:outline-none focus:border-pitch focus:ring-1 focus:ring-pitch" />
+          </div>
+
+          <div>
+            <label for="op-email" class="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1.5">Corporate Email</label>
+            <input id="op-email" type="email" value="aditya.nb@resiliencex-logistics.com" required class="w-full px-3.5 py-2.5 text-sm rounded-md border border-neutral-300 focus:outline-none focus:border-pitch focus:ring-1 focus:ring-pitch" />
+          </div>
+
+          <div>
+            <label for="op-password" class="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1.5">Password</label>
+            <input id="op-password" type="password" value="••••••••••••" required class="w-full px-3.5 py-2.5 text-sm rounded-md border border-neutral-300 focus:outline-none focus:border-pitch focus:ring-1 focus:ring-pitch" />
+          </div>
+
+          <button id="auth-submit-btn" type="submit" class="w-full py-2.5 rounded-md bg-signal hover:bg-signalHover text-pitch font-bold text-sm border border-pitch/15 transition-colors">
+            Sign In to Control Tower
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       FOOTER (CLEAN ENTERPRISE FOOTER)
+       ======================================================================== -->
+  <footer class="bg-pitch text-neutral-300 text-xs border-t border-[#5a4236] py-4 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div>© 2026 <span class="text-white font-semibold">ResilienceX Global Logistics</span>. All rights reserved.</div>
+      <div class="flex items-center gap-4">
+        <span>ISO 9001 &amp; GDP Certified</span>
+        <span class="text-signal font-semibold">24/7 Dispatch Desk</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ========================================================================
+       SHIPMENT DETAILS & REROUTE MODAL
+       ======================================================================== -->
+  <div id="shipment-modal" onclick="closeModalBackdrop(event)" class="fixed inset-0 z-50 bg-[#412f26]/65 hidden items-center justify-center p-4">
+    <div class="w-full max-w-xl bg-white rounded-lg shadow-2xl overflow-hidden border border-pitch">
+      <div class="bg-pitch text-white px-6 py-4 border-b-4 border-signal flex items-center justify-between">
+        <div>
+          <div id="modal-waybill" class="font-mono text-xs font-bold text-signal">RX-8841-EU</div>
+          <h3 id="modal-route" class="font-display font-bold text-lg">Warsaw → Rotterdam</h3>
+        </div>
+        <button onclick="closeModal()" aria-label="Close" class="w-8 h-8 rounded bg-carbon hover:bg-signal hover:text-pitch text-white font-bold flex items-center justify-center transition-colors">
+          &times;
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <div class="flex items-center justify-between gap-2">
+          <span id="modal-cargo" class="font-bold text-sm text-pitch">Cold-Chain Pharmaceuticals</span>
+          <span id="modal-status-badge"></span>
+        </div>
+
+        <p id="modal-notes" class="text-sm text-neutral-600 bg-surface p-3.5 rounded-md border border-borderLight">
+          Shipment notes loading...
+        </p>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-3 rounded-md border border-borderLight bg-white">
+            <div class="text-[11px] font-bold uppercase text-neutral-500">Transport Mode</div>
+            <div id="modal-mode" class="text-sm font-bold text-pitch mt-0.5">—</div>
+          </div>
+          <div class="p-3 rounded-md border border-borderLight bg-white">
+            <div class="text-[11px] font-bold uppercase text-neutral-500">Temperature / Spec</div>
+            <div id="modal-temp" class="text-sm font-bold text-pitch mt-0.5 tabular-nums">—</div>
+          </div>
+          <div class="p-3 rounded-md border border-borderLight bg-white">
+            <div class="text-[11px] font-bold uppercase text-neutral-500">Estimated Arrival</div>
+            <div id="modal-eta" class="text-sm font-bold text-pitch mt-0.5 tabular-nums">—</div>
+          </div>
+          <div class="p-3 rounded-md border border-borderLight bg-white">
+            <div class="text-[11px] font-bold uppercase text-neutral-500">Assigned Carrier</div>
+            <div id="modal-carrier" class="text-sm font-bold text-pitch mt-0.5">—</div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2 border-t border-borderLight">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-md border border-neutral-300 text-pitch hover:bg-surface text-sm font-semibold transition-colors">
+            Close
+          </button>
+          <button onclick="authorizeReroute()" class="px-4 py-2 rounded-md bg-signal hover:bg-signalHover text-pitch font-bold text-sm transition-colors">
+            Authorize Priority Reroute
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       TOAST NOTIFICATION BANNER
+       ======================================================================== -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 bg-pitch text-white border-l-4 border-signal px-4 py-3 rounded shadow-xl flex items-center gap-3 max-w-sm">
+    <span class="w-2 h-2 rounded-full bg-signal shrink-0"></span>
+    <span id="toast-message" class="text-xs font-semibold">Operations updated.</span>
+  </div>
+
+  <script>
+    /* ========================================================================
+       1. LOGISTICS SHIPMENT DATASET
+       ======================================================================== */
+    const shipments = [
+      {
+        id: "RX-8841-EU",
+        cargo: "Temperature-Controlled Biologics (40ft Reefer)",
+        mode: "Ocean / Intermodal",
+        route: "Warsaw Hub → Rotterdam Port",
+        temp: "-68.2 °C (+1.8° Alert)",
+        eta: "+6h 20m Delayed",
+        carrier: "Maersk ColdChain #MC-402",
+        status: "Critical",
+        notes: "Port congestion and reefer transfer delay at Rotterdam Pier 4. Backup air-freight transfer via Zurich Terminal is pre-cleared and ready for dispatch."
+      },
+      {
+        id: "RX-8849-AP",
+        cargo: "Sterile Medical Supplies (2x 20ft FCL)",
+        mode: "Ocean Freight",
+        route: "Hyderabad → Port of Singapore",
+        temp: "4.0 °C (Nominal)",
+        eta: "+3h 45m Customs",
+        carrier: "Hapag-Lloyd Express #HL-918",
+        status: "Delayed",
+        notes: "Malacca Strait berth queue adding 3h 45m to customs clearance. Reefer power and container seal remain verified."
+      },
+      {
+        id: "RX-8852-NA",
+        cargo: "Precision Diagnostics Equipment",
+        mode: "Air Cargo",
+        route: "Boston Air Hub → Zurich Terminal",
+        temp: "18.5 °C (Ambient)",
+        eta: "On Schedule (02:15 UTC)",
+        carrier: "Lufthansa Cargo #LH-8142",
+        status: "On Schedule",
+        notes: "Priority air freight cleared customs pre-check. Flight operating 18 minutes ahead of schedule."
+      },
+      {
+        id: "RX-8860-EU",
+        cargo: "Industrial Automation Components",
+        mode: "Rail Freight",
+        route: "Zurich → Warsaw Central Hub",
+        temp: "Ambient (Dry Van)",
+        eta: "On Schedule (05:40 UTC)",
+        carrier: "DB Cargo Express #DB-330",
+        status: "On Schedule",
+        notes: "Direct rail shuttle passed Munich checkpoint with zero delays."
+      },
+      {
+        id: "RX-8867-NA",
+        cargo: "Cold-Chain Clinical Reagents",
+        mode: "Air Cargo",
+        route: "Warsaw Hub → Boston Port",
+        temp: "2.4 °C (Controlled)",
+        eta: "On Schedule (11:10 UTC)",
+        carrier: "DHL Global Air #DG-551",
+        status: "On Schedule",
+        notes: "Active thermal packaging maintaining steady internal temperature within ±0.2°C."
+      }
+    ];
+
+    let activeFilter = "All";
+    let selectedShipmentIndex = 0;
+
+    /* ========================================================================
+       2. TABLE RENDERING & FILTERING
+       ======================================================================== */
+    function getStatusBadge(status) {
+      if (status === "Critical") {
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-bold bg-red-600 text-white">CRITICAL</span>`;
+      }
+      if (status === "Delayed") {
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-bold bg-signal text-pitch">DELAYED</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-bold bg-pitch text-white">ON SCHEDULE</span>`;
+    }
+
+    function setFilter(status) {
+      activeFilter = status;
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        const isActive = btn.dataset.filter === status;
+        btn.className = isActive
+          ? "filter-btn px-2.5 py-1.5 rounded bg-pitch text-signal"
+          : "filter-btn px-2.5 py-1.5 rounded text-neutral-600 hover:text-pitch";
+      });
+      renderShipmentTable();
+    }
+
+    function renderShipmentTable() {
+      const tbody = document.getElementById("shipment-table-body");
+      const query = (document.getElementById("manifest-search")?.value || "").toLowerCase().trim();
+
+      const filtered = shipments
+        .map((item, idx) => ({ ...item, originalIndex: idx }))
+        .filter((item) => {
+          const matchesFilter = activeFilter === "All" || item.status === activeFilter;
+          const matchesSearch =
+            !query ||
+            item.id.toLowerCase().includes(query) ||
+            item.cargo.toLowerCase().includes(query) ||
+            item.route.toLowerCase().includes(query) ||
+            item.mode.toLowerCase().includes(query);
+          return matchesFilter && matchesSearch;
+        });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-8 text-center text-sm text-neutral-500">
+              No shipments match your current search or filter criteria.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map(
+          (item) => `
+          <tr onclick="openShipmentModal(${item.originalIndex})" class="hover:bg-surface cursor-pointer transition-colors">
+            <td class="py-3.5 px-5 font-mono font-bold text-pitch whitespace-nowrap">${item.id}</td>
+            <td class="py-3.5 px-5">
+              <div class="font-semibold text-pitch">${item.cargo}</div>
+              <div class="text-xs text-neutral-500">${item.mode}</div>
+            </td>
+            <td class="py-3.5 px-5 font-medium text-neutral-800 whitespace-nowrap">${item.route}</td>
+            <td class="py-3.5 px-5 text-xs font-mono text-neutral-700 whitespace-nowrap">${item.temp}</td>
+            <td class="py-3.5 px-5 text-xs font-semibold text-neutral-800 whitespace-nowrap tabular-nums">${item.eta}</td>
+            <td class="py-3.5 px-5 whitespace-nowrap">${getStatusBadge(item.status)}</td>
+            <td class="py-3.5 px-5 text-right whitespace-nowrap">
+              <button class="px-2.5 py-1 rounded border border-pitch text-xs font-bold text-pitch hover:bg-pitch hover:text-signal transition-colors">
+                Details →
+              </button>
+            </td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    /* ========================================================================
+       3. NAVIGATION & VIEW SWITCHING
+       ======================================================================== */
+    function switchView(viewKey) {
+      const overview = document.getElementById("view-overview");
+      const secondary = document.getElementById("view-secondary");
+      const auth = document.getElementById("view-auth");
+
+      // Desktop nav state
+      document.querySelectorAll(".nav-tab").forEach((btn) => {
+        const active = btn.dataset.tab === viewKey;
+        btn.className = active
+          ? "nav-tab h-full px-4 text-sm font-semibold border-b-2 border-signal text-signal transition-colors"
+          : "nav-tab h-full px-4 text-sm font-medium border-b-2 border-transparent text-neutral-300 hover:text-white transition-colors";
+      });
+
+      // Mobile nav state
+      document.querySelectorAll(".nav-tab-mobile").forEach((btn) => {
+        const active = btn.dataset.tab === viewKey;
+        btn.className = active
+          ? "nav-tab-mobile px-3 py-1.5 rounded text-xs font-bold bg-signal text-pitch whitespace-nowrap"
+          : "nav-tab-mobile px-3 py-1.5 rounded text-xs font-semibold bg-carbon text-neutral-300 whitespace-nowrap";
+      });
+
+      overview.classList.add("hidden");
+      secondary.classList.add("hidden");
+      auth.classList.add("hidden");
+
+      if (viewKey === "overview") {
+        overview.classList.remove("hidden");
+      } else if (viewKey === "auth") {
+        auth.classList.remove("hidden");
+      } else {
+        secondary.classList.remove("hidden");
+        const titleEl = document.getElementById("subview-title");
+        const badgeEl = document.getElementById("subview-badge");
+        const descEl = document.getElementById("subview-desc");
+
+        if (viewKey === "network") {
+          badgeEl.textContent = "CARRIER & PORT NETWORK";
+          titleEl.textContent = "Global Route Network";
+          descEl.textContent = "Manage ocean vessel schedules, air cargo charter allocations, and regional hub throughput.";
+        } else {
+          badgeEl.textContent = "LIVE GPS & SENSOR FEED";
+          titleEl.textContent = "Live Container & Waybill Tracking";
+          descEl.textContent = "Real-time GPS coordinates, customs gate scans, and reefer temperature logs across all active shipments.";
+        }
+      }
+    }
+
+    /* ========================================================================
+       4. INTERACTIVE MAP HUBS & OPERATIONS ACTIONS
+       ======================================================================== */
+    function selectHub(code, name, summary, status, laneIds) {
+      document.getElementById("hub-code-badge").textContent = code;
+      document.getElementById("hub-name-text").textContent = name;
+      document.getElementById("hub-status-text").textContent = `${summary} · Status: ${status}`;
+
+      document.querySelectorAll(".route-line").forEach((line) => {
+        line.classList.remove("active-route");
+      });
+
+      (laneIds || []).forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add("active-route");
+      });
+    }
+
+    let drillActive = false;
+    function toggleDisruptionDrill() {
+      drillActive = !drillActive;
+      const otd = document.getElementById("otd-metric");
+      const otdSub = document.getElementById("otd-sub");
+      const btnLabel = document.getElementById("sim-btn-label");
+      const lines = document.querySelectorAll(".route-line");
+
+      if (drillActive) {
+        otd.textContent = "94.1%";
+        otdSub.textContent = "Drill Active (-2.9%)";
+        otdSub.className = "text-xs font-bold text-red-600";
+        btnLabel.textContent = "End Disruption Drill";
+        lines.forEach((l) => l.classList.add("active-route"));
+        showToast("Disruption drill active: simulating North Sea port closure & alternate EU rail routing.");
+      } else {
+        otd.textContent = "98.4%";
+        otdSub.textContent = "+1.4% vs target";
+        otdSub.className = "text-xs font-semibold text-emerald-700";
+        btnLabel.textContent = "Run Disruption Drill";
+        lines.forEach((l) => l.classList.remove("active-route"));
+        showToast("Disruption drill ended: live baseline metrics restored.");
+      }
+    }
+
+    function resolveCriticalAlert() {
+      const countEl = document.getElementById("critical-count");
+      const pillEl = document.getElementById("critical-pill");
+      const btnEl = document.getElementById("isolate-btn");
+      const rtmLane = document.getElementById("lane-rtm-waw");
+
+      countEl.textContent = "0";
+      pillEl.textContent = "RESOLVED";
+      pillEl.className = "px-2 py-0.5 rounded bg-signal text-pitch font-bold";
+      btnEl.textContent = "Rerouted";
+      btnEl.disabled = true;
+      btnEl.className = "px-3 py-1.5 rounded bg-carbon text-neutral-300 font-bold text-xs cursor-not-allowed";
+
+      if (rtmLane) {
+        rtmLane.classList.remove("alert-route");
+        rtmLane.classList.add("active-route");
+      }
+
+      shipments[0].status = "On Schedule";
+      shipments[0].route = "Warsaw Hub → Zurich Air (Diverted)";
+      shipments[0].eta = "Rerouted · On Time";
+      renderShipmentTable();
+      showToast("Waybill RX-8841-EU diverted via Zurich Air Freight. Critical exception cleared.");
+    }
+
+    function exportManifestCSV() {
+      const headers = ["Waybill ID", "Cargo", "Mode", "Route", "Condition", "ETA", "Status"];
+      const rows = shipments.map((s) =>
+        [s.id, s.cargo, s.mode, s.route, s.temp, s.eta, s.status]
+          .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+          .join(",")
+      );
+      const csvContent = [headers.join(","), ...rows].join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "ResilienceX_Freight_Manifest.csv";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast("Freight manifest exported as CSV.");
+    }
+
+    /* ========================================================================
+       5. SHIPMENT MODAL LOGIC
+       ======================================================================== */
+    function openShipmentModal(index) {
+      selectedShipmentIndex = index;
+      const item = shipments[index];
+
+      document.getElementById("modal-waybill").textContent = item.id;
+      document.getElementById("modal-route").textContent = item.route;
+      document.getElementById("modal-cargo").textContent = item.cargo;
+      document.getElementById("modal-status-badge").innerHTML = getStatusBadge(item.status);
+      document.getElementById("modal-notes").textContent = item.notes;
+      document.getElementById("modal-mode").textContent = item.mode;
+      document.getElementById("modal-temp").textContent = item.temp;
+      document.getElementById("modal-eta").textContent = item.eta;
+      document.getElementById("modal-carrier").textContent = item.carrier;
+
+      const modal = document.getElementById("shipment-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeModal() {
+      const modal = document.getElementById("shipment-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function closeModalBackdrop(event) {
+      if (event.target.id === "shipment-modal") {
+        closeModal();
+      }
+    }
+
+    function authorizeReroute() {
+      const item = shipments[selectedShipmentIndex];
+      item.status = "On Schedule";
+      item.eta = "Priority Rerouted · On Time";
+      renderShipmentTable();
+      closeModal();
+      showToast(`Priority reroute authorized for ${item.id}. Carrier dispatch notified.`);
+    }
+
+    /* ========================================================================
+       6. OPERATOR PORTAL & TOAST HELPER
+       ======================================================================== */
+    function setAuthMode(mode) {
+      const signInBtn = document.getElementById("tab-signin");
+      const regBtn = document.getElementById("tab-register");
+      const regField = document.getElementById("register-field");
+      const submitBtn = document.getElementById("auth-submit-btn");
+
+      if (mode === "register") {
+        regBtn.className = "py-2 text-xs font-bold rounded bg-pitch text-signal transition-colors";
+        signInBtn.className = "py-2 text-xs font-bold rounded text-neutral-600 hover:text-pitch transition-colors";
+        regField.classList.remove("hidden");
+        submitBtn.textContent = "Submit Operator Access Request";
+      } else {
+        signInBtn.className = "py-2 text-xs font-bold rounded bg-pitch text-signal transition-colors";
+        regBtn.className = "py-2 text-xs font-bold rounded text-neutral-600 hover:text-pitch transition-colors";
+        regField.classList.add("hidden");
+        submitBtn.textContent = "Sign In to Control Tower";
+      }
+    }
+
+    function handleAuthSubmit(event) {
+      event.preventDefault();
+      switchView("overview");
+      showToast("Signed in as Aditya NB (Ops Director).");
+    }
+
+    let toastTimeout;
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toast-message").textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 3200);
+    }
+
+    // Initialize table on load
+    renderShipmentTable();
+  </script>
+</body>
+</html>
