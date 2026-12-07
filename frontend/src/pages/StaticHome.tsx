@@ -42,7 +42,7 @@ export default function StaticHome({ displayName }: { displayName: string }) {
     <main className="static-home">
       <header className="static-header">
         <div className="auth-wordmark static-wordmark" aria-label="ResilienceX">
-          <span className="auth-wordmark-mark">R<span>X</span></span>
+          <span className="auth-wordmark-mark"><img src="/remove-bg-preview.png" alt="" /></span>
           <span>resilience<span className="auth-wordmark-accent">X</span></span>
         </div>
         <div className="static-user" aria-label="Signed-in user">

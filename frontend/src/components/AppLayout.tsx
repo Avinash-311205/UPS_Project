@@ -4,12 +4,15 @@ import { roleLabels } from '../auth/session'
 import type { Page } from '../types'
 import { navItems, pagesByRole } from '../data/mockData'
 import Icon from './Icon'
+import WebsiteChatbot from './WebsiteChatbot'
+import type { ContinuityApproval } from '../lib/workflow'
 
 interface AppLayoutProps {
   user: AuthUser
   currentPage: Page
   onPageChange: (page: Page) => void
   onLogout: () => void
+  continuityApproval: ContinuityApproval
   children: React.ReactNode
 }
 
@@ -18,6 +21,7 @@ export default function AppLayout({
   currentPage,
   onPageChange,
   onLogout,
+  continuityApproval,
   children,
 }: AppLayoutProps) {
   const visibleNavItems = useMemo(
@@ -48,13 +52,16 @@ export default function AppLayout({
     month: 'short',
     day: 'numeric',
   }).format(new Date()))
+  const continuityStatusLabel = continuityApproval === 'approved'
+    ? 'Accepted'
+    : continuityApproval === 'declined' ? 'Rejected' : 'Awaiting decision'
 
   return (
     <div className="rx-shell">
       <aside className="rx-sidebar">
         <div className="rx-brand">
           <span className="rx-brand-mark" aria-hidden="true">
-            <span>R</span><span>X</span>
+            <img src="/remove-bg-preview.png" alt="" />
           </span>
           <span className="rx-brand-copy">
             <strong>Resilience<span>X</span></strong>
@@ -113,6 +120,13 @@ export default function AppLayout({
           </div>
           <div className="rx-topbar-actions">
             <span className="rx-date">{currentDate}</span>
+            <span
+              className={`rx-continuity-status is-${continuityApproval}`}
+              aria-label={`Continuity process: ${continuityStatusLabel}`}
+              aria-live="polite"
+            >
+              Continuity: <strong>{continuityStatusLabel}</strong>
+            </span>
             <span className="rx-role-chip"><span className="rx-role-dot" />{roleLabels[user.role]}</span>
             <button type="button" className="rx-signout" onClick={onLogout}>
               Sign out <Icon name="logout" size={16} />
@@ -126,6 +140,7 @@ export default function AppLayout({
           <span>Role-scoped operational workspace</span>
         </footer>
       </div>
+      <WebsiteChatbot role={user.role} />
     </div>
   )
 }

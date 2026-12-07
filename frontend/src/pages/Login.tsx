@@ -121,7 +121,7 @@ export default function LoginPage({
       <div className="auth-layout">
         <section className="auth-story" aria-label="ResilienceX logistics continuity platform">
           <header className="auth-wordmark" aria-label="ResilienceX">
-            <span className="auth-wordmark-mark"><span>R</span><span>X</span></span>
+            <span className="auth-wordmark-mark"><img src="/remove-bg-preview.png" alt="" /></span>
             <span>Resilience<span className="auth-wordmark-accent">X</span></span>
           </header>
           <div className="auth-story-content">

@@ -2,8 +2,29 @@ import { initialSystems, workflowStorageKeys } from '../data/mockData'
 import type { System, Modal } from '../types'
 import type { UserRole } from '../auth/session'
 
-export function restoreApproval(): 'pending' | 'approved' | 'declined' {
-  const savedApproval = window.sessionStorage.getItem(workflowStorageKeys.approval)
+export type ContinuityApproval = 'pending' | 'approved' | 'declined'
+
+export function readSharedWorkflowValue(key: string): string | null {
+  const sharedValue = window.localStorage.getItem(key)
+  if (sharedValue !== null) return sharedValue
+
+  const sessionValue = window.sessionStorage.getItem(key)
+  if (sessionValue !== null) window.localStorage.setItem(key, sessionValue)
+  return sessionValue
+}
+
+export function saveSharedWorkflowValue(key: string, value: string): void {
+  window.localStorage.setItem(key, value)
+  window.sessionStorage.setItem(key, value)
+}
+
+export function removeSharedWorkflowValue(key: string): void {
+  window.localStorage.removeItem(key)
+  window.sessionStorage.removeItem(key)
+}
+
+export function restoreApproval(): ContinuityApproval {
+  const savedApproval = readSharedWorkflowValue(workflowStorageKeys.approval)
   return savedApproval === 'approved' || savedApproval === 'declined' ? savedApproval : 'pending'
 }
 

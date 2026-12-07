@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { AuthUser } from './auth/session'
 import type { Modal, Page, Shipment } from './types'
 import AppLayout from './components/AppLayout'
@@ -13,7 +13,13 @@ import ShipmentsPage from './pages/Shipments'
 import ContinuityPage from './pages/Continuity'
 import RecoveryPage from './pages/Recovery'
 import { initialShipments, operatorShipmentIds, pagesByRole, workflowStorageKeys } from './data/mockData'
-import { restoreApproval, roleCanPerformAction } from './lib/workflow'
+import {
+  readSharedWorkflowValue,
+  removeSharedWorkflowValue,
+  restoreApproval,
+  roleCanPerformAction,
+  saveSharedWorkflowValue,
+} from './lib/workflow'
 import './styles/commandCentre.css'
 
 interface DashboardAppProps {
@@ -26,7 +32,7 @@ export default function DashboardApp({ user, onLogout }: DashboardAppProps) {
   const [navigationParam, setNavigationParam] = useState<string | null>(null)
   const [approval, setApproval] = useState(restoreApproval)
   const [continuityActive, setContinuityActive] = useState(
-    () => window.sessionStorage.getItem(workflowStorageKeys.continuityActive) === 'true',
+    () => readSharedWorkflowValue(workflowStorageKeys.continuityActive) === 'true',
   )
   const [isolated, setIsolated] = useState(
     () => window.sessionStorage.getItem(workflowStorageKeys.isolated) === 'true',
@@ -41,6 +47,27 @@ export default function DashboardApp({ user, onLogout }: DashboardAppProps) {
   const [shipments, setShipments] = useState<Shipment[]>(initialShipments)
   const [shipmentSearch, setShipmentSearch] = useState('')
   const [shipmentFilter, setShipmentFilter] = useState('All shipments')
+
+  useEffect(() => {
+    function syncContinuityState(event: StorageEvent) {
+      if (event.storageArea !== window.localStorage) return
+
+      if (event.key === workflowStorageKeys.approval) {
+        const nextApproval: 'pending' | 'approved' | 'declined' =
+          event.newValue === 'approved' || event.newValue === 'declined' ? event.newValue : 'pending'
+        if (event.newValue === null) window.sessionStorage.removeItem(workflowStorageKeys.approval)
+        setApproval(nextApproval)
+      }
+
+      if (event.key === workflowStorageKeys.continuityActive) {
+        if (event.newValue === null) window.sessionStorage.removeItem(workflowStorageKeys.continuityActive)
+        setContinuityActive(event.newValue === 'true')
+      }
+    }
+
+    window.addEventListener('storage', syncContinuityState)
+    return () => window.removeEventListener('storage', syncContinuityState)
+  }, [])
 
   const canApprove = user.role === 'operations-manager'
   const canManageRecovery = user.role === 'security-admin'
@@ -85,14 +112,14 @@ export default function DashboardApp({ user, onLogout }: DashboardAppProps) {
       case 'approve':
         setApproval('approved')
         setContinuityActive(true)
-        window.sessionStorage.setItem(workflowStorageKeys.approval, 'approved')
-        window.sessionStorage.setItem(workflowStorageKeys.continuityActive, 'true')
+        saveSharedWorkflowValue(workflowStorageKeys.approval, 'approved')
+        saveSharedWorkflowValue(workflowStorageKeys.continuityActive, 'true')
         break
       case 'decline':
         setApproval('declined')
         setContinuityActive(false)
-        window.sessionStorage.setItem(workflowStorageKeys.approval, 'declined')
-        window.sessionStorage.removeItem(workflowStorageKeys.continuityActive)
+        saveSharedWorkflowValue(workflowStorageKeys.approval, 'declined')
+        removeSharedWorkflowValue(workflowStorageKeys.continuityActive)
         break
       case 'restore':
         setPermanentSystemsValidated(true)
@@ -122,6 +149,7 @@ export default function DashboardApp({ user, onLogout }: DashboardAppProps) {
       currentPage={currentPage}
       onPageChange={handlePageChange}
       onLogout={onLogout}
+      continuityApproval={approval}
     >
       {currentPage === 'Overview' && <OverviewPage onNavigate={handleNavigate} role={user.role} />}
       {currentPage === 'Systems' && (

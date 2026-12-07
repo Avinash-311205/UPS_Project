@@ -1,63 +1,63 @@
 /* ==========================================================================
    RESILIENCEX — LOGISTICS RESILIENCE DESIGN SYSTEM
-   Theme: Deep navy, coastal teal, and clear operational states
+   Theme: Light coastal blue, crisp neutrals, and clear operational states
    ========================================================================== */
 
 :root {
-  --bg-page: #08111E;
-  --bg-white: #101C2B;
-  --bg-surface: #17263A;
-  --bg-subtle: #0D1726;
-  --bg-hover: #20324A;
-  --bg-elevated: #1D3047;
+  --bg-page: #F3F6FB;
+  --bg-white: #FFFFFF;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F7F9FD;
+  --bg-hover: #EAF0F8;
+  --bg-elevated: #FFFFFF;
 
-  --text-primary: #F4F7FB;
-  --text-dark: #F4F7FB;
-  --text-secondary: #B6C5D8;
-  --text-muted: #8192A8;
-  --text-on-dark: #F4F7FB;
+  --text-primary: #17243A;
+  --text-dark: #17243A;
+  --text-secondary: #52627A;
+  --text-muted: #78869B;
+  --text-on-dark: #FFFFFF;
 
-  --border-default: #293A50;
-  --border-light: #203148;
-  --border-dark: #3B5068;
-  --border-strong: #4A6078;
-  --border-focus: #5CDCC6;
+  --border-default: #DCE4EF;
+  --border-light: #E8EDF4;
+  --border-dark: #B9C6D8;
+  --border-strong: #A9B8CC;
+  --border-focus: #3974D8;
 
-  --brand-blue: #4DCBB8;
-  --brand-blue-hover: #78E4D0;
-  --brand-blue-secondary: #62B6F9;
-  --brand-blue-light: #123A3D;
-  --brand-blue-border: #206B6C;
-  --brand-amber: #62D8C2;
-  --brand-amber-light: #9AEADA;
-  --brand-amber-glow: rgba(77, 203, 184, 0.2);
-  --accent-beige: #172B3B;
+  --brand-blue: #2457C5;
+  --brand-blue-hover: #1948AA;
+  --brand-blue-secondary: #397CCB;
+  --brand-blue-light: #EAF1FF;
+  --brand-blue-border: #B5C9F0;
+  --brand-amber: #2457C5;
+  --brand-amber-light: #3974D8;
+  --brand-amber-glow: rgba(36, 87, 197, 0.16);
+  --accent-beige: #F3EBDD;
 
-  --status-green: #3DCCA7;
-  --status-green-light: #102F2C;
-  --status-green-border: #1B6C5F;
-  --status-green-text: #8CE7CF;
+  --status-green: #13856F;
+  --status-green-light: #E5F5F0;
+  --status-green-border: #A7DCCE;
+  --status-green-text: #126B5A;
 
-  --status-amber: #F3BB5D;
-  --status-amber-light: #382D1B;
-  --status-amber-border: #6F5628;
-  --status-amber-text: #FFD78A;
+  --status-amber: #3974D8;
+  --status-amber-light: #EAF1FF;
+  --status-amber-border: #B5C9F0;
+  --status-amber-text: #2457C5;
 
-  --status-red: #F0798A;
-  --status-red-light: #381D2B;
-  --status-red-border: #7D3449;
-  --status-red-text: #FFADB9;
+  --status-red: #C54355;
+  --status-red-light: #FCEBED;
+  --status-red-border: #E8AFB7;
+  --status-red-text: #9E2E3E;
 
-  --status-cyan: #65B7F6;
-  --status-cyan-light: #112F4A;
-  --status-cyan-border: #2D638D;
-  --status-cyan-text: #A1D5FF;
+  --status-cyan: #3276C8;
+  --status-cyan-light: #EAF3FF;
+  --status-cyan-border: #B3D0F2;
+  --status-cyan-text: #245A9E;
 
   /* Typography Stacks */
-  --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Space Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-heading: 'Archivo Black', 'Arial Black', sans-serif;
-  --font-subtext: 'Anton', Impact, sans-serif;
+  --font-sans: 'DM Sans', 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', Consolas, monospace;
+  --font-heading: 'Manrope', 'Segoe UI', sans-serif;
+  --font-subtext: 'DM Sans', 'Segoe UI', sans-serif;
 
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -65,12 +65,12 @@
   --radius-xl: 18px;
   --radius-full: 999px;
 
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.2);
-  --shadow-sm: 0 2px 5px rgba(0, 0, 0, 0.24);
-  --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.28);
-  --shadow-lg: 0 16px 36px rgba(0, 0, 0, 0.32);
-  --shadow-xl: 0 20px 44px rgba(0, 0, 0, 0.36);
-  --shadow-modal: 0 20px 48px rgba(0, 0, 0, 0.4);
+  --shadow-xs: 0 1px 2px rgba(23, 36, 58, 0.05);
+  --shadow-sm: 0 2px 5px rgba(23, 36, 58, 0.07);
+  --shadow-md: 0 8px 20px rgba(23, 36, 58, 0.09);
+  --shadow-lg: 0 16px 36px rgba(23, 36, 58, 0.12);
+  --shadow-xl: 0 20px 44px rgba(23, 36, 58, 0.14);
+  --shadow-modal: 0 20px 48px rgba(23, 36, 58, 0.18);
 }
 
 /* Base Reset & Document Rules */
@@ -126,7 +126,7 @@ a {
 
 .button-primary {
   background: var(--brand-blue);
-  color: #07131F;
+  color: #FFFFFF;
   border-color: var(--brand-blue);
 }
 
@@ -181,8 +181,8 @@ a {
 }
 
 .button-danger:hover {
-  background: #F97316;
-  border-color: #F97316;
+  background: #A83243;
+  border-color: #A83243;
 }
 
 .button-reject {
@@ -198,14 +198,14 @@ a {
 }
 
 .button-approve {
-  background: var(--brand-amber);
-  color: #000000;
-  border-color: var(--brand-amber);
+  background: var(--brand-blue);
+  color: #FFFFFF;
+  border-color: var(--brand-blue);
 }
 
 .button-approve:hover {
-  background: var(--brand-amber-light);
-  border-color: var(--brand-amber-light);
+  background: var(--brand-blue-hover);
+  border-color: var(--brand-blue-hover);
 }
 
 .text-button {
@@ -1181,6 +1181,16 @@ a {
   background: var(--status-red);
 }
 
+.status-pill.rejected {
+  background: var(--status-red-light);
+  color: var(--status-red-text);
+  border: 1px solid var(--status-red-border);
+}
+
+.status-pill.rejected .status-dot {
+  background: var(--status-red);
+}
+
 .status-pill.continuity,
 .status-pill.recovering {
   background: var(--brand-blue-light);
@@ -1841,8 +1851,8 @@ a {
 }
 
 .workspace-banner.workspace-active {
-  border-color: var(--status-green-border);
-  background: var(--status-green-light);
+  border-color: var(--brand-blue-border);
+  background: var(--brand-blue-light);
 }
 
 .workspace-banner-icon {
@@ -1850,7 +1860,7 @@ a {
   height: 44px;
   border-radius: var(--radius-md);
   background: var(--bg-surface);
-  color: var(--status-green);
+  color: var(--brand-blue);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1874,11 +1884,17 @@ a {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
-  color: var(--status-green-text);
+  color: var(--brand-blue);
   padding: 4px 10px;
   background: var(--bg-surface);
-  border: 1px solid var(--status-green-border);
+  border: 1px solid var(--brand-blue-border);
   border-radius: var(--radius-full);
+}
+
+.continuity-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .operation-grid {
@@ -3219,6 +3235,180 @@ a {
   text-align: center;
 }
 
+/* Light coastal sign-in theme */
+.auth-layout {
+border-color: #DCE4EF;
+background: #FFFFFF;
+box-shadow: 0 32px 90px rgba(23, 36, 58, 0.12);
+}
+
+.auth-story {
+border-right-color: #DCE4EF;
+background:
+  radial-gradient(ellipse at 78% 64%, rgba(57, 116, 216, 0.09), transparent 34%),
+  linear-gradient(145deg, #F7FAFF 0%, #EEF4FC 70%, #E8F0FA 100%);
+}
+
+.auth-story::after {
+border-color: rgba(57, 116, 216, 0.12);
+box-shadow: 0 0 0 42px rgba(57, 116, 216, 0.025), 0 0 0 90px rgba(57, 116, 216, 0.02);
+}
+
+.auth-wordmark-mark {
+border-color: #B5C9F0;
+background: linear-gradient(145deg, #3974D8, #2457C5);
+color: #FFFFFF;
+box-shadow: 0 8px 26px rgba(36, 87, 197, 0.16);
+}
+
+.auth-wordmark-mark span {
+color: #FFFFFF;
+}
+
+.auth-wordmark-accent,
+.auth-story-content h1 span,
+.auth-network-heading span:last-child {
+color: #2457C5;
+}
+
+.auth-story-kicker,
+.auth-security-mark,
+.auth-story-footer {
+color: #62728A;
+}
+
+.auth-story-content h1 {
+color: #17243A;
+}
+
+.auth-story-content > p {
+color: #52627A;
+}
+
+.auth-network-panel {
+border-color: #DCE4EF;
+background: rgba(255, 255, 255, 0.76);
+}
+
+.auth-network-heading,
+.auth-network-flow {
+color: #62728A;
+}
+
+.auth-system-list > span {
+border-color: #DCE4EF;
+background: #FFFFFF;
+color: #34445C;
+}
+
+.auth-system-list i {
+background: #EAF1FF;
+color: #2457C5;
+}
+
+.auth-network-flow b {
+background: linear-gradient(90deg, #A8BCE0, #3974D8);
+}
+
+.auth-access {
+background:
+  radial-gradient(ellipse at 50% 0%, rgba(57, 116, 216, 0.06), transparent 46%),
+  #FFFFFF;
+}
+
+.auth-access-heading > span {
+color: #2457C5;
+}
+
+.auth-access-heading p,
+.auth-caption {
+color: #78869B;
+}
+
+.login-card {
+border-color: #DCE4EF;
+background: #FFFFFF;
+box-shadow: 0 18px 48px rgba(23, 36, 58, 0.08);
+}
+
+.auth-mode-switch {
+border-color: #E8EDF4;
+background: #F3F6FB;
+}
+
+.auth-mode-tab {
+color: #62728A;
+}
+
+.auth-mode-tab.active {
+background: #FFFFFF;
+color: #17243A;
+box-shadow: 0 1px 3px rgba(23, 36, 58, 0.1);
+}
+
+.login-heading h1 {
+color: #17243A;
+}
+
+.login-heading p,
+.login-form label,
+.auth-footer {
+color: #52627A;
+}
+
+.login-form input,
+.login-form select {
+border-color: #DCE4EF;
+background: #FFFFFF;
+color: #17243A;
+}
+
+.login-form input::placeholder {
+color: #8491A4;
+}
+
+.login-form input:focus,
+.login-form select:focus {
+border-color: #3974D8;
+box-shadow: 0 0 0 3px rgba(57, 116, 216, 0.12);
+}
+
+.auth-submit.button-primary {
+border-color: #2457C5;
+background: #2457C5;
+color: #FFFFFF;
+}
+
+.auth-submit.button-primary:hover {
+border-color: #1948AA;
+background: #1948AA;
+color: #FFFFFF;
+}
+
+.auth-footer {
+border-top-color: #E8EDF4;
+}
+
+.auth-footer-link,
+.password-toggle-inline {
+color: #2457C5;
+}
+
+.google-button {
+border-color: #DCE4EF;
+background: #FFFFFF;
+color: #34445C;
+}
+
+.google-button:hover:not(:disabled) {
+border-color: #B9C6D8;
+background: #F7F9FD;
+}
+
+.auth-divider span {
+color: #78869B;
+}
+
 @media (max-width: 980px) {
   .auth-layout {
     grid-template-columns: minmax(0, 1fr) minmax(360px, 0.9fr);
@@ -3300,4 +3490,19 @@ a {
   .login-card {
     padding: 24px 20px;
   }
+}
+
+.auth-wordmark-mark {
+  width: 108px;
+  height: 60px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.auth-wordmark-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }

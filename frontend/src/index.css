@@ -1,63 +1,63 @@
 /* ==========================================================================
    RESILIENCEX — GLOBAL DESIGN TOKENS & BASE RESETS
-   Theme: Industrial Matte Black / Swiss-Grid Editorial Aesthetic
+   Theme: Light coastal blue with crisp operational accents
    ========================================================================== */
 
 :root {
-  --bg-matte: #0A0A0A;
-  --bg-primary: #0A0A0A;
-  --bg-secondary: #141414;
-  --bg-surface: #1C1C1C;
-  --bg-surface-elevated: #242424;
-  --bg-hover: #2E2E2E;
-  --page-bg: #0A0A0A;
-  --surface: #1C1C1C;
+  --bg-matte: #F3F6FB;
+  --bg-primary: #F3F6FB;
+  --bg-secondary: #FFFFFF;
+  --bg-surface: #FFFFFF;
+  --bg-surface-elevated: #FFFFFF;
+  --bg-hover: #EAF0F8;
+  --page-bg: #F3F6FB;
+  --surface: #FFFFFF;
 
-  --text-primary: #F5F5F5;
-  --text-secondary: #D4D4D4;
-  --text-muted: #A3A3A3;
-  --text-inverse: #0A0A0A;
-  --ink: #F5F5F5;
-  --muted: #D4D4D4;
+  --text-primary: #17243A;
+  --text-secondary: #52627A;
+  --text-muted: #78869B;
+  --text-inverse: #FFFFFF;
+  --ink: #17243A;
+  --muted: #52627A;
 
-  --border-hairline: #242424;
-  --border-default: #333333;
-  --border-subtle: #2A2A2A;
-  --border-strong: #454545;
-  --border-focus: #FACC15;
+  --border-hairline: #E8EDF4;
+  --border-default: #DCE4EF;
+  --border-subtle: #E5EAF2;
+  --border-strong: #B9C6D8;
+  --border-focus: #3974D8;
 
-  --brand-amber: #F59E0B;
-  --brand-amber-light: #FBBF24;
-  --brand-amber-glow: rgba(245, 158, 11, 0.2);
-  --accent: #F59E0B;
-  --accent-beige: #2B2112;
+  --brand-amber: #2457C5;
+  --brand-amber-light: #3974D8;
+  --brand-amber-glow: rgba(36, 87, 197, 0.16);
+  --accent: #2457C5;
+  --accent-beige: #F3EBDD;
 
   /* 5. Restrained Semantic Status Tokens */
-  --status-green: #FBBF24;
-  --status-green-bg: #30230C;
-  --status-green-border: #79500B;
-  --status-green-text: #FCD34D;
+  --status-green: #13856F;
+  --status-green-bg: #E5F5F0;
+  --status-green-border: #A7DCCE;
+  --status-green-text: #126B5A;
 
-  --status-amber: #F59E0B;
-  --status-amber-bg: #30230C;
-  --status-amber-border: #79500B;
-  --status-amber-text: #FCD34D;
+  --status-amber: #3974D8;
+  --status-amber-bg: #EAF1FF;
+  --status-amber-border: #B5C9F0;
+  --status-amber-text: #2457C5;
 
-  --status-red: #F97316;
-  --status-red-bg: #321B0D;
-  --status-red-border: #8A3F0A;
-  --status-red-text: #FDBA74;
+  --status-red: #C54355;
+  --status-red-bg: #FCEBED;
+  --status-red-border: #E8AFB7;
+  --status-red-text: #9E2E3E;
 
-  --status-cyan: #FACC15;
-  --status-cyan-bg: #302A0A;
-  --status-cyan-border: #78660B;
-  --status-cyan-text: #FDE047;
+  --status-cyan: #3276C8;
+  --status-cyan-bg: #EAF3FF;
+  --status-cyan-border: #B3D0F2;
+  --status-cyan-text: #245A9E;
 
   /* 6. Typography Stacks */
-  --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Space Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --font-heading: 'Archivo Black', 'Arial Black', sans-serif;
-  --font-subtext: 'Anton', Impact, sans-serif;
+  --font-sans: 'DM Sans', 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', Consolas, monospace;
+  --font-heading: 'Manrope', 'Segoe UI', sans-serif;
+  --font-subtext: 'DM Sans', 'Segoe UI', sans-serif;
 
   --radius-sharp: 8px;
   --radius-subtle: 6px;
