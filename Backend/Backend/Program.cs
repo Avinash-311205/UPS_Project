@@ -238,6 +238,19 @@ namespace Backend
                 });
             });
             builder.Services.AddControllers();
+            builder.Services.AddCors(options =>
+{
+    options.AddPolicy("FrontendPolicy", policy =>
+    {
+        policy
+            .WithOrigins(
+                "http://localhost:5173",
+                "https://project-ten-ochre-11.vercel.app"
+            )
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
 
             // OpenAPI / Swagger with JWT Bearer support
             builder.Services.AddEndpointsApiExplorer();
@@ -272,6 +285,7 @@ namespace Backend
             });
 
             var app = builder.Build();
+           
 
             // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
@@ -279,8 +293,8 @@ namespace Backend
                 app.UseSwagger();
                 app.UseSwaggerUI();
             }
-
-            app.UseHttpsRedirection();
+            app.UseCors("FrontendPolicy");
+          
 
             app.UseAuthentication();
             app.UseAuthorization();
