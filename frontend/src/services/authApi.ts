@@ -1,3 +1,4 @@
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
 export interface ApiResponse<T> {
   success: boolean
   message: string
@@ -22,7 +23,7 @@ export interface RegisterResult {
 }
 
 async function postJson<T>(path: string, body: unknown): Promise<ApiResponse<T>> {
-  const response = await fetch(path, {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
