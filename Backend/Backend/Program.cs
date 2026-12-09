@@ -311,8 +311,9 @@ namespace Backend
                 {
                     policy
                         .WithOrigins(
-                            "http://localhost:5173",
-                            "https://resiliencexfrontend.vercel.app"
+                            "https://upsproject-2bjgjt4sw-gridlock5.vercel.app",
+                            "http://localhost:5173"
+                            
                         )
                         .AllowAnyHeader()
                         .AllowAnyMethod();
