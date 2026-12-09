@@ -309,7 +309,7 @@ namespace Backend
                 {
                     policy
                         .WithOrigins(
-                            "https://upsproject-2bjgjt4sw-gridlock5.vercel.app",
+                            "https://upsproject-hwir7vjgm-gridlock5.vercel.app",
                             "http://localhost:5173"
                             
                         )
