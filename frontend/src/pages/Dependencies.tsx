@@ -88,8 +88,43 @@ function buildDependencyGraph(dependencies: SystemDependencyResponseDTO[]): Depe
 
   const unresolvedNodes = Array.from(nodeNames.keys()).filter((id) => !processed.has(id))
   if (unresolvedNodes.length > 0) {
-    const lastResolvedLevel = Math.max(-1, ...Array.from(processed, (id) => levels.get(id) || 0))
-    for (const id of unresolvedNodes) levels.set(id, lastResolvedLevel + 1)
+    const unresolved = new Set(unresolvedNodes)
+    const neighbors = new Map<string, Set<string>>(
+      unresolvedNodes.map((id) => [id, new Set<string>()]),
+    )
+    for (const [sourceId, targetIds] of outgoing) {
+      if (!unresolved.has(sourceId)) continue
+      for (const targetId of targetIds) {
+        if (!unresolved.has(targetId)) continue
+        neighbors.get(sourceId)?.add(targetId)
+        neighbors.get(targetId)?.add(sourceId)
+      }
+    }
+
+    const compareNames = (left: string, right: string) =>
+      (nodeNames.get(left) || left).localeCompare(nodeNames.get(right) || right)
+    const unassigned = new Set(unresolvedNodes)
+    const baseLevel = Math.max(-1, ...Array.from(processed, (id) => levels.get(id) || 0)) + 1
+
+    while (unassigned.size > 0) {
+      const start = Array.from(unassigned).sort(compareNames)[0]
+      if (!start) break
+      unassigned.delete(start)
+      levels.set(start, baseLevel)
+      const queue = [start]
+
+      for (let index = 0; index < queue.length; index += 1) {
+        const sourceId = queue[index]
+        if (!sourceId) continue
+        const nextLevel = (levels.get(sourceId) || baseLevel) + 1
+        const connected = Array.from(neighbors.get(sourceId) || []).sort(compareNames)
+        for (const targetId of connected) {
+          if (!unassigned.delete(targetId)) continue
+          levels.set(targetId, nextLevel)
+          queue.push(targetId)
+        }
+      }
+    }
   }
 
   const nodesByLevel = new Map<number, string[]>()
@@ -104,15 +139,15 @@ function buildDependencyGraph(dependencies: SystemDependencyResponseDTO[]): Depe
 
   const maxLevel = Math.max(0, ...nodesByLevel.keys())
   const maxNodesInLevel = Math.max(1, ...Array.from(nodesByLevel.values(), (ids) => ids.length))
-  const width = Math.max(760, 144 + maxLevel * 260)
-  const height = Math.max(280, maxNodesInLevel * 124 + 84)
+  const width = Math.max(860, 144 + maxLevel * 320)
+  const height = Math.max(320, maxNodesInLevel * 160 + 104)
   const nodes = Array.from(nodesByLevel, ([level, ids]) =>
     ids.map((id, index) => ({
       id,
       name: nodeNames.get(id) || id,
       level,
       x: maxLevel === 0 ? width / 2 : 72 + (level * (width - 144)) / maxLevel,
-      y: 42 + ((index + 1) * (height - 84)) / (ids.length + 1),
+      y: 52 + ((index + 1) * (height - 104)) / (ids.length + 1),
       isProvider: (outgoing.get(id) || []).length > 0,
     }))
   ).flat()
