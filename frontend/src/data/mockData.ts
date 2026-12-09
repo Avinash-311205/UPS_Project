@@ -38,8 +38,8 @@ export const pagesByRole: Record<UserRole, Page[]> = {
 export const operatorShipmentIds = ['SHP-28487', 'SHP-28451']
 export const workflowStorageKeys = {
   isolated: 'resiliencex-demo-isolated',
-  approval: 'resiliencex-demo-approval',
-  continuityActive: 'resiliencex-demo-continuity-active',
+  approval: 'resiliencex-demo-approval-v2',
+  continuityActive: 'resiliencex-demo-continuity-active-v2',
   permanentSystemsValidated: 'resiliencex-demo-systems-validated',
   reconciled: 'resiliencex-demo-reconciled',
 }

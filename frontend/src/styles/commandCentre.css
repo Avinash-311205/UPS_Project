@@ -2555,6 +2555,32 @@
   background: #F3F6FB;
 }
 
+.cc-table tbody tr:hover td {
+  background: #EAF1FF;
+}
+
+.cc-drawer {
+  border-color: #DCE4EF;
+  background: #FFFFFF;
+  color: #17243A;
+}
+
+.cc-table-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #2457C5;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cc-table-link:hover {
+  color: #1948AA;
+  text-decoration: underline;
+}
+
 .cc-toolbar > div:first-child > p {
   color: #62728A;
 }

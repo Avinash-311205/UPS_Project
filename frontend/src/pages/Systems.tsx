@@ -269,7 +269,7 @@ export default function SystemsPage({ onNavigate, canManage, canRunImpactAnalysi
               gap: '6px',
               fontFamily: 'var(--cc-font-mono)',
               fontSize: '11px',
-              color: '#888888',
+              color: 'var(--cc-text-secondary)',
               cursor: 'pointer',
               userSelect: 'none',
             }}
@@ -283,7 +283,7 @@ export default function SystemsPage({ onNavigate, canManage, canRunImpactAnalysi
           </label>
         </div>
 
-        <div style={{ fontFamily: 'var(--cc-font-mono)', fontSize: '11px', color: '#888888' }}>
+        <div style={{ fontFamily: 'var(--cc-font-mono)', fontSize: '11px', color: 'var(--cc-text-secondary)' }}>
           MATCHING: <strong>{filteredSystems.length}</strong> / {systems.length}
         </div>
       </div>
@@ -372,7 +372,7 @@ export default function SystemsPage({ onNavigate, canManage, canRunImpactAnalysi
           {selectedSystemForDetails.businessPurpose && (
             <div style={{ marginTop: '12px' }}>
               <span className="cc-detail-label">BUSINESS PURPOSE:</span>
-              <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#CCCCCC' }}>
+              <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--cc-text-secondary)' }}>
                 {selectedSystemForDetails.businessPurpose}
               </p>
             </div>
@@ -381,7 +381,7 @@ export default function SystemsPage({ onNavigate, canManage, canRunImpactAnalysi
           {selectedSystemForDetails.description && (
             <div style={{ marginTop: '8px' }}>
               <span className="cc-detail-label">TECHNICAL DESCRIPTION:</span>
-              <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#999999' }}>
+              <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--cc-text-secondary)' }}>
                 {selectedSystemForDetails.description}
               </p>
             </div>
@@ -426,23 +426,14 @@ export default function SystemsPage({ onNavigate, canManage, canRunImpactAnalysi
                   <td>
                     <button
                       type="button"
-                      style={{
-                        background: 'transparent',
-                        border: 'none',
-                        color: '#FFFFFF',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        padding: 0,
-                        textAlign: 'left',
-                        fontFamily: 'inherit',
-                      }}
+                      className="cc-table-link"
                       onClick={() => setSelectedSystemForDetails(sys)}
                       title="Inspect technical details"
                     >
                       {sys.name} ↗
                     </button>
                     {sys.businessPurpose && (
-                      <div style={{ fontSize: '11px', color: '#666666', marginTop: '2px' }}>
+                      <div style={{ fontSize: '11px', color: 'var(--cc-text-secondary)', marginTop: '2px' }}>
                         {sys.businessPurpose}
                       </div>
                     )}
@@ -456,14 +447,14 @@ export default function SystemsPage({ onNavigate, canManage, canRunImpactAnalysi
                     <StatusBadge type="systemCriticality" value={sys.criticality} />
                   </td>
                   <td>
-                    <span style={{ fontFamily: 'var(--cc-font-mono)', fontSize: '11px', color: '#AAAAAA' }}>
+                    <span style={{ fontFamily: 'var(--cc-font-mono)', fontSize: '11px', color: 'var(--cc-text-secondary)' }}>
                       {systemEnvironmentLabels[sys.environment]}
                     </span>
                   </td>
                   <td>
                     <StatusBadge type="systemStatus" value={sys.lifecycleStatus} />
                   </td>
-                  <td style={{ fontFamily: 'var(--cc-font-mono)', fontSize: '11px', color: '#888888' }}>
+                  <td style={{ fontFamily: 'var(--cc-font-mono)', fontSize: '11px', color: 'var(--cc-text-secondary)' }}>
                     {new Date(sys.createdAt).toLocaleDateString()}
                   </td>
                   {canManage && (
