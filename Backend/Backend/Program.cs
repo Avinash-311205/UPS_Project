@@ -1,3 +1,4 @@
+
 using System.Security.Claims;
 using System.Text;
 using Backend.Infrastructure.Persistence;
@@ -69,23 +70,39 @@ namespace Backend
                 var opsExit = BusinessOperationTests.RunAllTests();
                 var impactExit = ImpactAnalysisTests.RunAllTests();
                 var incidentExit = IncidentTests.RunAllTests();
-                var exitCode = (tenantExit == 0 && systemsExit == 0 && depExit == 0 && graphExit == 0 && opsExit == 0 && impactExit == 0 && incidentExit == 0) ? 0 : 1;
+                var iamExit = IamManagementTests.RunAllTests();
+
+                var exitCode =
+                    tenantExit == 0 &&
+                    systemsExit == 0 &&
+                    depExit == 0 &&
+                    graphExit == 0 &&
+                    opsExit == 0 &&
+                    impactExit == 0 &&
+                    incidentExit == 0 &&
+                    iamExit == 0 ? 0 : 1;
+
                 Environment.Exit(exitCode);
                 return;
             }
 
             var builder = WebApplication.CreateBuilder(args);
-            var connectionstring = builder.Configuration.GetConnectionString("DefaultConnection");
+
+            var connectionstring =
+                builder.Configuration.GetConnectionString("DefaultConnection");
+
             if (string.IsNullOrWhiteSpace(connectionstring))
             {
-                throw new InvalidOperationException("Database connection string missing.");
+                throw new InvalidOperationException(
+                    "Database connection string missing.");
             }
 
             builder.Services.AddDbContext<AppDbContext>(options =>
             {
                 options.UseMySQL(connectionstring, mysqlOptions =>
                 {
-                    mysqlOptions.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName);
+                    mysqlOptions.MigrationsAssembly(
+                        typeof(AppDbContext).Assembly.FullName);
                 });
             });
 
@@ -124,53 +141,85 @@ namespace Backend
 
             // JWT Bearer Authentication
             var jwtKey = builder.Configuration["Jwt:Key"]
-                ?? throw new InvalidOperationException("JWT Key is not configured.");
+                ?? throw new InvalidOperationException(
+                    "JWT Key is not configured.");
+
             if (Encoding.UTF8.GetByteCount(jwtKey) < 32)
             {
-                throw new InvalidOperationException("JWT Key must contain at least 32 bytes.");
+                throw new InvalidOperationException(
+                    "JWT Key must contain at least 32 bytes.");
             }
 
             builder.Services.AddAuthentication(options =>
             {
-                options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-                options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+                options.DefaultAuthenticateScheme =
+                    JwtBearerDefaults.AuthenticationScheme;
+
+                options.DefaultChallengeScheme =
+                    JwtBearerDefaults.AuthenticationScheme;
             })
             .AddJwtBearer(options =>
             {
                 options.RequireHttpsMetadata = false;
                 options.SaveToken = true;
-                options.TokenValidationParameters = new TokenValidationParameters
-                {
-                    ValidateIssuerSigningKey = true,
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
-                    ValidateIssuer = !string.IsNullOrWhiteSpace(builder.Configuration["Jwt:Issuer"]),
-                    ValidIssuer = builder.Configuration["Jwt:Issuer"],
-                    ValidateAudience = !string.IsNullOrWhiteSpace(builder.Configuration["Jwt:Audience"]),
-                    ValidAudience = builder.Configuration["Jwt:Audience"],
-                    ValidateLifetime = true,
-                    ClockSkew = TimeSpan.FromMinutes(1)
-                };
+
+                options.TokenValidationParameters =
+                    new TokenValidationParameters
+                    {
+                        ValidateIssuerSigningKey = true,
+
+                        IssuerSigningKey =
+                            new SymmetricSecurityKey(
+                                Encoding.UTF8.GetBytes(jwtKey)),
+
+                        ValidateIssuer =
+                            !string.IsNullOrWhiteSpace(
+                                builder.Configuration["Jwt:Issuer"]),
+
+                        ValidIssuer =
+                            builder.Configuration["Jwt:Issuer"],
+
+                        ValidateAudience =
+                            !string.IsNullOrWhiteSpace(
+                                builder.Configuration["Jwt:Audience"]),
+
+                        ValidAudience =
+                            builder.Configuration["Jwt:Audience"],
+
+                        ValidateLifetime = true,
+                        ClockSkew = TimeSpan.FromMinutes(1)
+                    };
+
                 options.Events = new JwtBearerEvents
                 {
                     OnTokenValidated = async context =>
                     {
                         var principal = context.Principal;
+
                         if (principal == null)
                         {
                             context.Fail("Missing principal.");
                             return;
                         }
 
-                        var userIdClaim = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                                          ?? principal.FindFirst("sub")?.Value;
-                        if (string.IsNullOrWhiteSpace(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
+                        var userIdClaim =
+                            principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                            ?? principal.FindFirst("sub")?.Value;
+
+                        if (string.IsNullOrWhiteSpace(userIdClaim) ||
+                            !int.TryParse(userIdClaim, out var userId))
                         {
                             context.Fail("Invalid or missing user ID claim.");
                             return;
                         }
 
-                        var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
-                        var user = await db.Users.IgnoreQueryFilters().FirstOrDefaultAsync(u => u.Id == userId);
+                        var db = context.HttpContext.RequestServices
+                            .GetRequiredService<AppDbContext>();
+
+                        var user = await db.Users
+                            .IgnoreQueryFilters()
+                            .FirstOrDefaultAsync(u => u.Id == userId);
+
                         if (user == null)
                         {
                             context.Fail("User does not exist.");
@@ -179,21 +228,32 @@ namespace Backend
 
                         if (user.Status != UserStatus.Active)
                         {
-                            context.Fail("User account is inactive or disabled.");
+                            context.Fail(
+                                "User account is inactive or disabled.");
                             return;
                         }
 
-                        var secStampClaim = principal.FindFirst("sec_stamp")?.Value;
-                        if (string.IsNullOrWhiteSpace(secStampClaim) || secStampClaim != user.SecurityStamp)
+                        var secStampClaim =
+                            principal.FindFirst("sec_stamp")?.Value;
+
+                        if (string.IsNullOrWhiteSpace(secStampClaim) ||
+                            secStampClaim != user.SecurityStamp)
                         {
-                            context.Fail("Security stamp mismatch or missing. Token has been invalidated.");
+                            context.Fail(
+                                "Security stamp mismatch or missing. Token has been invalidated.");
                             return;
                         }
 
-                        var tenantClaim = principal.FindFirst("tenant_id")?.Value;
+                        var tenantClaim =
+                            principal.FindFirst("tenant_id")?.Value;
+
                         if (user.TenantId.HasValue)
                         {
-                            if (string.IsNullOrWhiteSpace(tenantClaim) || !Guid.TryParse(tenantClaim, out var claimTenantGuid) || claimTenantGuid != user.TenantId.Value)
+                            if (string.IsNullOrWhiteSpace(tenantClaim) ||
+                                !Guid.TryParse(
+                                    tenantClaim,
+                                    out var claimTenantGuid) ||
+                                claimTenantGuid != user.TenantId.Value)
                             {
                                 context.Fail("Tenant ID claim mismatch.");
                                 return;
@@ -203,20 +263,27 @@ namespace Backend
                         {
                             if (!string.IsNullOrWhiteSpace(tenantClaim))
                             {
-                                context.Fail("Unexpected tenant ID claim for user without tenant.");
+                                context.Fail(
+                                    "Unexpected tenant ID claim for user without tenant.");
                                 return;
                             }
                         }
 
-                        var accountTypeClaim = principal.FindFirst("account_type")?.Value;
-                        if (string.IsNullOrWhiteSpace(accountTypeClaim) || accountTypeClaim != user.AccountType.ToString())
+                        var accountTypeClaim =
+                            principal.FindFirst("account_type")?.Value;
+
+                        if (string.IsNullOrWhiteSpace(accountTypeClaim) ||
+                            accountTypeClaim != user.AccountType.ToString())
                         {
                             context.Fail("Account type claim mismatch.");
                             return;
                         }
 
-                        var roleClaim = principal.FindFirst(ClaimTypes.Role)?.Value;
-                        if (!string.IsNullOrWhiteSpace(roleClaim) && roleClaim != user.AccountType.ToString())
+                        var roleClaim =
+                            principal.FindFirst(ClaimTypes.Role)?.Value;
+
+                        if (!string.IsNullOrWhiteSpace(roleClaim) &&
+                            roleClaim != user.AccountType.ToString())
                         {
                             context.Fail("Role claim mismatch.");
                             return;
@@ -225,18 +292,44 @@ namespace Backend
                 };
             });
 
-            builder.Services.AddAuthorization();
+            // Authorization
+            builder.Services.AddAuthorization(options =>
+            {
+                options.AddPolicy("RootOnly", policy =>
+                {
+                    policy.RequireAuthenticatedUser();
+                    policy.RequireRole("Root");
+                });
+            });
+
             builder.Services.AddControllers();
+
+            // CORS - Allow the deployed Vercel frontend and local frontend
+            builder.Services.AddCors(options =>
+            {
+                options.AddPolicy("FrontendPolicy", policy =>
+                {
+                    policy
+                        .WithOrigins(
+                            "http://localhost:5173",
+                            "https://resiliencexfrontend.vercel.app"
+                        )
+                        .AllowAnyHeader()
+                        .AllowAnyMethod();
+                });
+            });
 
             // OpenAPI / Swagger with JWT Bearer support
             builder.Services.AddEndpointsApiExplorer();
+
             builder.Services.AddSwaggerGen(options =>
             {
                 options.SwaggerDoc("v1", new OpenApiInfo
                 {
                     Title = "ResilienceX API",
                     Version = "v1",
-                    Description = "Cyber-Continuity platform for Third-Party Logistics (3PLs)"
+                    Description =
+                        "Cyber-Continuity platform for Third-Party Logistics (3PLs)"
                 });
 
                 var securityScheme = new OpenApiSecurityScheme
@@ -251,25 +344,27 @@ namespace Backend
 
                 options.AddSecurityDefinition("Bearer", securityScheme);
 
-                options.AddSecurityRequirement(_ => new OpenApiSecurityRequirement
-                {
+                options.AddSecurityRequirement(_ =>
+                    new OpenApiSecurityRequirement
                     {
-                        new OpenApiSecuritySchemeReference("Bearer"),
-                        new List<string>()
-                    }
-                });
+                        {
+                            new OpenApiSecuritySchemeReference("Bearer"),
+                            new List<string>()
+                        }
+                    });
             });
 
             var app = builder.Build();
 
-            // Configure the HTTP request pipeline.
+            // Configure HTTP request pipeline
             if (app.Environment.IsDevelopment())
             {
                 app.UseSwagger();
                 app.UseSwaggerUI();
             }
 
-            app.UseHttpsRedirection();
+            // CORS must run before authentication and authorization
+            app.UseCors("FrontendPolicy");
 
             app.UseAuthentication();
             app.UseAuthorization();

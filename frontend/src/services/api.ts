@@ -22,7 +22,7 @@ import type {
 } from '../types'
 
 const TOKEN_KEY = 'resiliencex-auth-token'
-
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
 function getAuthHeader(): Record<string, string> {
   const token = window.sessionStorage.getItem(TOKEN_KEY)
   if (!token) return {}
@@ -38,7 +38,7 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
 
   let response: Response
   try {
-    response = await fetch(endpoint, {
+    response = await fetch(`${API_BASE_URL}${endpoint}`, {
       ...options,
       headers,
     })
