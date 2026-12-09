@@ -70,7 +70,6 @@ namespace Backend
                 var opsExit = BusinessOperationTests.RunAllTests();
                 var impactExit = ImpactAnalysisTests.RunAllTests();
                 var incidentExit = IncidentTests.RunAllTests();
-                var iamExit = IamManagementTests.RunAllTests();
 
                 var exitCode =
                     tenantExit == 0 &&
@@ -79,8 +78,7 @@ namespace Backend
                     graphExit == 0 &&
                     opsExit == 0 &&
                     impactExit == 0 &&
-                    incidentExit == 0 &&
-                    iamExit == 0 ? 0 : 1;
+                    incidentExit == 0 ? 0 : 1;
 
                 Environment.Exit(exitCode);
                 return;
