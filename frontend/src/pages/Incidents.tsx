@@ -247,7 +247,7 @@ export default function IncidentsPage({ onNavigate }: IncidentsPageProps) {
       <div className="cc-toolbar">
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
           <div className="cc-search-box">
-            <span style={{ color: '#555555', fontFamily: 'var(--cc-font-mono)' }}>⌕</span>
+            <span style={{ color: 'var(--cc-text-secondary)', fontFamily: 'var(--cc-font-mono)' }}>⌕</span>
             <input
               type="text"
               placeholder="SEARCH INCIDENTS..."
@@ -299,7 +299,7 @@ export default function IncidentsPage({ onNavigate }: IncidentsPageProps) {
           </select>
         </div>
 
-        <div style={{ fontFamily: 'var(--cc-font-mono)', fontSize: '11px', color: '#888888' }}>
+        <div style={{ fontFamily: 'var(--cc-font-mono)', fontSize: '11px', color: 'var(--cc-text-secondary)' }}>
           RECORDED INCIDENTS: <strong>{filteredIncidents.length}</strong> / {incidents.length}
         </div>
       </div>
@@ -393,7 +393,7 @@ export default function IncidentsPage({ onNavigate }: IncidentsPageProps) {
           {selectedIncidentForDetails.description && (
             <div style={{ marginTop: '14px' }}>
               <span className="cc-detail-label">INCIDENT NARRATIVE / DIAGNOSTIC NOTES:</span>
-              <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#CCCCCC', lineHeight: 1.5 }}>
+              <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--cc-text-secondary)', lineHeight: 1.5 }}>
                 {selectedIncidentForDetails.description}
               </p>
             </div>
@@ -456,22 +456,13 @@ export default function IncidentsPage({ onNavigate }: IncidentsPageProps) {
                         : undefined,
                     }}
                   >
-                    <td style={{ fontFamily: 'var(--cc-font-mono)', fontSize: '11px', color: '#888888' }}>
+                    <td style={{ fontFamily: 'var(--cc-font-mono)', fontSize: '11px', color: 'var(--cc-text-secondary)' }}>
                       {inc.id.substring(0, 8)}...
                     </td>
                     <td>
                       <button
                         type="button"
-                        style={{
-                          background: 'transparent',
-                          border: 'none',
-                          color: '#FFFFFF',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          padding: 0,
-                          textAlign: 'left',
-                          fontFamily: 'inherit',
-                        }}
+                        className="cc-table-link"
                         onClick={() => setSelectedIncidentForDetails(inc)}
                         title="View full incident telemetry"
                       >
@@ -494,7 +485,7 @@ export default function IncidentsPage({ onNavigate }: IncidentsPageProps) {
                     <td>
                       <StatusBadge type="incidentStatus" value={inc.status} />
                     </td>
-                    <td style={{ fontFamily: 'var(--cc-font-mono)', fontSize: '11px', color: '#888888' }}>
+                    <td style={{ fontFamily: 'var(--cc-font-mono)', fontSize: '11px', color: 'var(--cc-text-secondary)' }}>
                       {new Date(inc.detectedAt).toLocaleString()}
                     </td>
                     <td style={{ textAlign: 'right' }}>
