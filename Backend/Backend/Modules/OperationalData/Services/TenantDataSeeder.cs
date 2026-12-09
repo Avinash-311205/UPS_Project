@@ -8,6 +8,7 @@ using Backend.Modules.OperationalData.Models;
 using Backend.Modules.Systems.Enums;
 using Backend.Modules.Systems.Models;
 using Backend.Modules.Tenants.Interfaces;
+using MySql.Data.MySqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Modules.OperationalData.Services
@@ -31,6 +32,23 @@ namespace Backend.Modules.OperationalData.Services
             }
 
             var tenantId = _tenantContext.TenantId.Value;
+            for (var attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    await SeedTenantAsync(tenantId, cancellationToken);
+                    return;
+                }
+                catch (Exception exception) when (attempt < 2 && IsRetryableSeedConflict(exception))
+                {
+                    _database.ChangeTracker.Clear();
+                    await Task.Delay(TimeSpan.FromMilliseconds(50 * (attempt + 1)), cancellationToken);
+                }
+            }
+        }
+
+        private async Task SeedTenantAsync(Guid tenantId, CancellationToken cancellationToken)
+        {
             await using var transaction = await _database.Database.BeginTransactionAsync(
                 IsolationLevel.Serializable,
                 cancellationToken);
@@ -200,6 +218,20 @@ namespace Backend.Modules.OperationalData.Services
 
             await _database.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
+        }
+
+        private static bool IsRetryableSeedConflict(Exception exception)
+        {
+            for (var current = exception; current != null; current = current.InnerException)
+            {
+                if (current is MySqlException mysqlException
+                    && mysqlException.Number is 1062 or 1205 or 1213)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private async Task AddMissingAsync<TEntity>(
