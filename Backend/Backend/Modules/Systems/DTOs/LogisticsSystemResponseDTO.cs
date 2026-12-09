@@ -10,7 +10,17 @@ namespace Backend.Modules.Systems.DTOs
 
         public string Name { get; set; } = string.Empty;
 
+        public string? SystemCode { get; set; }
+
         public SystemType SystemType { get; set; }
+
+        public SystemHealthStatus HealthStatus { get; set; }
+
+        public int? CpuUsagePercent { get; set; }
+
+        public int? MemoryUsagePercent { get; set; }
+
+        public decimal? UptimePercent { get; set; }
 
         public string? Description { get; set; }
 

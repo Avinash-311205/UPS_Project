@@ -22,9 +22,11 @@ npm install
 npm run dev
 ```
 
-Vite proxies `/api` requests from the frontend to the backend at `http://localhost:5123`. Authenticated frontend requests include the session's JWT bearer token. The frontend is connected to the backend APIs for systems, dependencies, business operations, incidents, impact analysis, and IAM management.
+Vite proxies `/api` requests from the frontend to the backend at `http://localhost:5123`. Authenticated frontend requests include the session's JWT bearer token. The frontend is connected to the backend APIs for systems, dependencies, business operations, incidents, and impact analysis.
 
-The existing EF migrations create the database schema. The backend stores password hashes, not plaintext passwords.
+Apply EF migrations before running the app; in particular, the operational-data migration adds the tables used for shipments, continuity plans, temporary shipment updates, and attack-simulation results. After a user signs in, the dashboard seeds the supplied operational records for that user's tenant if they are missing. Existing tenant records are left unchanged.
+
+The backend stores password hashes, not plaintext passwords.
 
 ## Email authentication
 

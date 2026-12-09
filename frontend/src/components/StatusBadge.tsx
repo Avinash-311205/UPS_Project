@@ -1,5 +1,6 @@
 import {
   SystemLifecycleStatus,
+  SystemHealthStatus,
   SystemCriticality,
   OperationCriticality,
   OperationLifecycleStatus,
@@ -23,6 +24,7 @@ import {
 interface StatusBadgeProps {
   type:
     | 'systemStatus'
+    | 'systemHealth'
     | 'systemCriticality'
     | 'operationStatus'
     | 'operationCriticality'
@@ -45,6 +47,25 @@ export default function StatusBadge({ type, value }: StatusBadgeProps) {
           {systemLifecycleStatusLabels[value as SystemLifecycleStatus] || 'Unknown'}
         </span>
       )
+    }
+
+    case 'systemHealth': {
+      const health = value as SystemHealthStatus
+      const healthClass = health === SystemHealthStatus.Online
+        ? 'cc-badge-green'
+        : health === SystemHealthStatus.Warning
+          ? 'cc-badge-amber'
+          : health === SystemHealthStatus.Offline
+            ? 'cc-badge-red'
+            : 'cc-badge-neutral'
+      const label = health === SystemHealthStatus.Online
+        ? 'Online'
+        : health === SystemHealthStatus.Warning
+          ? 'Warning'
+          : health === SystemHealthStatus.Offline
+            ? 'Offline'
+            : 'Unknown'
+      return <span className={`cc-badge ${healthClass}`}>{label}</span>
     }
 
     case 'systemCriticality': {
@@ -98,8 +119,9 @@ export default function StatusBadge({ type, value }: StatusBadgeProps) {
       const status = value as IncidentStatus
       let badgeClass = 'cc-badge-neutral'
       if (status === IncidentStatus.Open) badgeClass = 'cc-badge-red'
+      else if (status === IncidentStatus.Active) badgeClass = 'cc-badge-red'
       else if (status === IncidentStatus.Investigating) badgeClass = 'cc-badge-amber'
-      else if (status === IncidentStatus.Mitigating) badgeClass = 'cc-badge-cyan'
+      else if (status === IncidentStatus.Mitigating || status === IncidentStatus.Contained) badgeClass = 'cc-badge-cyan'
       else if (status === IncidentStatus.Resolved) badgeClass = 'cc-badge-green'
 
       return (

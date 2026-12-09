@@ -4,6 +4,7 @@ using Backend.Modules.Dependencies.Models;
 using Backend.Modules.Identity.Models;
 using Backend.Modules.Incidents.Models;
 using Backend.Modules.Operations.Models;
+using Backend.Modules.OperationalData.Models;
 using Backend.Modules.Systems.Models;
 using Backend.Modules.Tenants.Interfaces;
 using Backend.Modules.Tenants.Models;
@@ -29,6 +30,10 @@ namespace Backend.Infrastructure.Persistence
         public DbSet<BusinessOperation> BusinessOperations => Set<BusinessOperation>();
         public DbSet<SystemBusinessOperation> SystemBusinessOperations => Set<SystemBusinessOperation>();
         public DbSet<Incident> Incidents => Set<Incident>();
+        public DbSet<ShipmentRecord> Shipments => Set<ShipmentRecord>();
+        public DbSet<ContinuityPlan> ContinuityPlans => Set<ContinuityPlan>();
+        public DbSet<TemporaryShipmentRecord> TemporaryShipmentRecords => Set<TemporaryShipmentRecord>();
+        public DbSet<AttackSimulationResult> AttackSimulationResults => Set<AttackSimulationResult>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -67,6 +72,18 @@ namespace Backend.Infrastructure.Persistence
             // Incidents only return records belonging to the authenticated tenant.
             modelBuilder.Entity<Incident>().HasQueryFilter(i =>
                 _tenantContext != null && _tenantContext.HasTenant && i.TenantId == _tenantContext.TenantId!.Value);
+
+            modelBuilder.Entity<ShipmentRecord>().HasQueryFilter(s =>
+                _tenantContext != null && _tenantContext.HasTenant && s.TenantId == _tenantContext.TenantId!.Value);
+
+            modelBuilder.Entity<ContinuityPlan>().HasQueryFilter(p =>
+                _tenantContext != null && _tenantContext.HasTenant && p.TenantId == _tenantContext.TenantId!.Value);
+
+            modelBuilder.Entity<TemporaryShipmentRecord>().HasQueryFilter(r =>
+                _tenantContext != null && _tenantContext.HasTenant && r.TenantId == _tenantContext.TenantId!.Value);
+
+            modelBuilder.Entity<AttackSimulationResult>().HasQueryFilter(r =>
+                _tenantContext != null && _tenantContext.HasTenant && r.TenantId == _tenantContext.TenantId!.Value);
         }
 
         public override int SaveChanges()

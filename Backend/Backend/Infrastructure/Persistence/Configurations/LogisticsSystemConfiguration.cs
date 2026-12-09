@@ -19,6 +19,20 @@ namespace Backend.Infrastructure.Persistence.Configurations
                 .IsRequired()
                 .HasMaxLength(100);
 
+            builder.Property(s => s.SystemCode)
+                .HasMaxLength(20);
+
+            builder.Property(s => s.HealthStatus)
+                .IsRequired()
+                .HasConversion<int>();
+
+            builder.Property(s => s.CpuUsagePercent);
+
+            builder.Property(s => s.MemoryUsagePercent);
+
+            builder.Property(s => s.UptimePercent)
+                .HasPrecision(5, 2);
+
             builder.Property(s => s.SystemType)
                 .IsRequired()
                 .HasConversion<int>();
@@ -66,6 +80,7 @@ namespace Backend.Infrastructure.Persistence.Configurations
             builder.HasIndex(s => new { s.TenantId, s.SystemType });
             builder.HasIndex(s => new { s.TenantId, s.LifecycleStatus });
             builder.HasIndex(s => new { s.TenantId, s.Name });
+            builder.HasIndex(s => new { s.TenantId, s.SystemCode }).IsUnique();
         }
     }
 }

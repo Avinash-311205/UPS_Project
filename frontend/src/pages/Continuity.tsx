@@ -1,34 +1,26 @@
-import type { Modal, Page, Shipment } from '../types'
-import type { ContinuityApproval } from '../lib/workflow'
+import type { ContinuityPlan, Shipment, TemporaryShipmentRecord } from '../types'
 import Icon from '../components/Icon'
 import PanelHeader from '../components/PanelHeader'
 import ShipmentTable from '../components/ShipmentTable'
-import OperationCard from '../components/OperationCard'
+import StatusPill from '../components/StatusPill'
 
 interface ContinuityPageProps {
   canApprove: boolean
-  approval: ContinuityApproval
   continuityActive: boolean
+  plans: ContinuityPlan[]
+  temporaryRecords: TemporaryShipmentRecord[]
   shipments: Shipment[]
-  onAction: (action: Modal) => void
-  onPage: (page: Page) => void
+  onPlanApproval: (planCode: string, approval: 'Approved' | 'Rejected') => void
 }
 
 export default function ContinuityPage({
   canApprove,
-  approval,
   continuityActive,
+  plans,
+  temporaryRecords,
   shipments,
-  onAction,
-  onPage,
+  onPlanApproval,
 }: ContinuityPageProps) {
-  const approvalLabel = approval === 'approved' ? 'ACCEPTED' : approval === 'declined' ? 'REJECTED' : null
-  const statusDescription = approval === 'approved'
-    ? 'The plan was accepted. Temporary operations are available in the controlled continuity workspace.'
-    : approval === 'declined'
-      ? 'The plan was rejected. Temporary workspace actions remain locked until a manager approves a plan.'
-      : 'The approved plan creates a secure temporary environment while the EDI Gateway is investigated.'
-
   return (
     <div className="page-stack">
       <section className={`workspace-banner ${continuityActive ? 'workspace-active' : ''}`}>
@@ -37,61 +29,103 @@ export default function ContinuityPage({
         </div>
         <div>
           <span className="card-kicker">
-            {approvalLabel ? `CONTINUITY PLAN ${approvalLabel}` : 'MANAGER APPROVAL REQUIRED'}
+            {continuityActive ? 'APPROVED PLANS ACTIVE' : 'MANAGER APPROVAL REQUIRED'}
           </span>
-          <h2>
-            {continuityActive
-              ? 'Continuity workspace is ready'
-              : approval === 'declined'
-                ? 'Continuity plan was rejected'
-                : 'A safe way to keep moving'}
-          </h2>
-          <p>{statusDescription}</p>
+          <h2>{continuityActive ? 'Continuity workflows are available' : 'Continuity plans await review'}</h2>
+          <p>
+            Operations Managers approve or reject each recommendation. Hub Operators can record temporary
+            shipment activity when at least one plan is approved.
+          </p>
         </div>
-        {approval === 'approved' ? (
-          <span className="workspace-status">ACCEPTED</span>
-        ) : canApprove ? (
-          <div className="continuity-actions">
-            <button className="button button-reject" onClick={() => onAction('decline')}>Reject plan</button>
-            <button className="button button-approve" onClick={() => onAction('approve')}>
-              {approval === 'pending' ? 'Review & approve' : 'Resubmit plan'}
-            </button>
-          </div>
-        ) : (
-          <span className={`status-pill ${approval === 'declined' ? 'rejected' : 'at-risk'}`}>
-            <span className="status-dot" />
-            {approval === 'declined' ? 'Rejected' : 'Awaiting manager approval'}
-          </span>
-        )}
+        <span className="workspace-status">
+          {plans.filter((plan) => plan.approval === 'Approved').length} APPROVED
+        </span>
       </section>
 
       <section className="panel">
-        <PanelHeader
-          title="Temporary operations"
-          subtitle="Controlled backup workflows captured in the separate continuity database"
-        />
-        <div className="operation-grid">
-          <OperationCard icon="package" title="Shipment updates" detail="Record status, exceptions, and proof-of-delivery notes." count="08 ready" />
-          <OperationCard icon="truck" title="Dispatch assignments" detail="Assign eligible loads to available drivers and routes." count="03 pending" />
-          <OperationCard icon="pin" title="Vehicle movements" detail="Log fleet location and arrival milestones." count="Live tracking" />
-          <OperationCard icon="warehouse" title="Warehouse activities" detail="Capture picks, packing, and dock handoffs." count="2 facilities" />
+        <PanelHeader title="Continuity plans" subtitle="Incident-linked response recommendations and approval decisions" />
+        <div className="full-table-wrap">
+          <table className="shipment-table full-shipment-table">
+            <thead>
+              <tr>
+                <th>PLAN</th>
+                <th>INCIDENT</th>
+                <th>AFFECTED SYSTEM</th>
+                <th>RECOMMENDED ACTION</th>
+                <th>APPROVAL</th>
+                {canApprove && <th>MANAGER DECISION</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {plans.map((plan) => (
+                <tr key={plan.planCode}>
+                  <td><strong className="shipment-id">{plan.planCode}</strong></td>
+                  <td>{plan.incidentCode}</td>
+                  <td>{plan.affectedSystemCode}</td>
+                  <td>{plan.recommendedAction}</td>
+                  <td><StatusPill status={plan.approval} /></td>
+                  {canApprove && (
+                    <td>
+                      {plan.approval === 'Pending' ? (
+                        <div className="continuity-actions">
+                          <button className="button button-reject" onClick={() => onPlanApproval(plan.planCode, 'Rejected')}>
+                            Reject
+                          </button>
+                          <button className="button button-approve" onClick={() => onPlanApproval(plan.planCode, 'Approved')}>
+                            Approve
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="step-state">{plan.approval}</span>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {plans.length === 0 && <div className="empty-state">No continuity plans are available.</div>}
         </div>
       </section>
 
       <section className="panel continuity-loads">
         <PanelHeader
-          title="Eligible shipments"
-          subtitle="Loads ready to continue through the controlled backup workflow"
-          action="View all"
-          onAction={() => onPage('Shipments')}
+          title="Shipment records"
+          subtitle="The logistics shipments available to continuity workflows"
         />
-        <ShipmentTable shipments={shipments.filter((shipment) => shipment.status === 'Continuity')} />
-        {!continuityActive && (
-          <div className="approval-note">
-            <Icon name="alert" size={15} />
-            Temporary updates remain locked until a manager accepts the continuity plan.
-          </div>
-        )}
+        <ShipmentTable shipments={shipments} />
+      </section>
+
+      <section className="panel">
+        <PanelHeader
+          title="Temporary shipment records"
+          subtitle="Updates held separately until they can be synchronized"
+        />
+        <div className="full-table-wrap">
+          <table className="shipment-table full-shipment-table">
+            <thead>
+              <tr>
+                <th>RECORD</th>
+                <th>SHIPMENT</th>
+                <th>ACTIVITY</th>
+                <th>OPERATOR</th>
+                <th>SYNC STATUS</th>
+              </tr>
+            </thead>
+            <tbody>
+              {temporaryRecords.map((record) => (
+                <tr key={record.recordCode}>
+                  <td><strong className="shipment-id">{record.recordCode}</strong></td>
+                  <td>{record.shipmentCode}</td>
+                  <td>{record.activity}</td>
+                  <td>{record.operatorCode}</td>
+                  <td><StatusPill status={record.syncStatus} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {temporaryRecords.length === 0 && <div className="empty-state">No temporary shipment updates exist.</div>}
+        </div>
       </section>
     </div>
   )

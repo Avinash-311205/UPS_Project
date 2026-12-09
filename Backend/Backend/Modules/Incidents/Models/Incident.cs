@@ -18,6 +18,9 @@ namespace Backend.Modules.Incidents.Models
 
         public LogisticsSystem? FailedSystem { get; set; }
 
+        [MaxLength(20)]
+        public string? IncidentCode { get; set; }
+
         [Required]
         [MaxLength(200)]
         public string Title { get; set; } = string.Empty;
@@ -28,6 +31,9 @@ namespace Backend.Modules.Incidents.Models
         public IncidentType IncidentType { get; set; }
 
         public IncidentSeverity Severity { get; set; }
+
+        [MaxLength(100)]
+        public string? DetectionSource { get; set; }
 
         public IncidentStatus Status { get; set; } = IncidentStatus.Open;
 

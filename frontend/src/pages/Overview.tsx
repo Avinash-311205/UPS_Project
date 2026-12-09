@@ -5,10 +5,12 @@ import type {
   LogisticsSystemResponseDTO,
   IncidentResponseDTO,
   BusinessOperationResponseDTO,
+  AttackSimulationResult,
 } from '../types'
 import { IncidentSeverity, IncidentStatus, SystemLifecycleStatus } from '../types'
 import type { UserRole } from '../auth/session'
 import StatusBadge from '../components/StatusBadge'
+import StatusPill from '../components/StatusPill'
 import { LoadingSpinner, ErrorBanner, EmptyState } from '../components/CommonStates'
 
 interface OverviewProps {
@@ -38,6 +40,7 @@ export default function OverviewPage({ onNavigate, role }: OverviewProps) {
   const [systems, setSystems] = useState<LogisticsSystemResponseDTO[]>([])
   const [incidents, setIncidents] = useState<IncidentResponseDTO[]>([])
   const [operations, setOperations] = useState<BusinessOperationResponseDTO[]>([])
+  const [attackResults, setAttackResults] = useState<AttackSimulationResult[]>([])
   const [simulationScenario, setSimulationScenario] = useState<SimulationScenario>('ddos')
   const [simulationActive, setSimulationActive] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -45,21 +48,23 @@ export default function OverviewPage({ onNavigate, role }: OverviewProps) {
 
   const loadData = useCallback(async () => {
     try {
-      const [sysData, incData, opsData] = await Promise.all([
+      const [sysData, incData, opsData, attackData] = await Promise.all([
         api.getSystems(true),
         api.getIncidents(),
         api.getOperations(true),
+        role === 'security-admin' ? api.getAttackSimulationResults() : Promise.resolve([]),
       ])
       setSystems(sysData)
       setIncidents(incData)
       setOperations(opsData)
+      setAttackResults(attackData)
       setError(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Telemetry synchronization failed.')
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [role])
 
   useEffect(() => {
     loadData()
@@ -146,6 +151,31 @@ export default function OverviewPage({ onNavigate, role }: OverviewProps) {
               {simulationScenarioLabels[simulationScenario]} tabletop drill active. This is a local response exercise only; no production traffic or data is affected.
             </p>
           )}
+          <div className="full-table-wrap" style={{ marginTop: 16 }}>
+            <table className="shipment-table full-shipment-table">
+              <thead>
+                <tr>
+                  <th>TEST ID</th>
+                  <th>SCENARIO</th>
+                  <th>TARGET</th>
+                  <th>DETECTION</th>
+                  <th>CONTINUITY</th>
+                </tr>
+              </thead>
+              <tbody>
+                {attackResults.map((result) => (
+                  <tr key={result.testCode}>
+                    <td><strong className="shipment-id">{result.testCode}</strong></td>
+                    <td>{result.scenario}</td>
+                    <td>{result.targetSystemCode}</td>
+                    <td><StatusPill status={result.detectionResult} /></td>
+                    <td><StatusPill status={result.continuityResult} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {attackResults.length === 0 && <EmptyState title="NO TEST RUNS" description="No synthetic attack simulation results are available." />}
+          </div>
         </section>
       )}
 
@@ -243,6 +273,7 @@ export default function OverviewPage({ onNavigate, role }: OverviewProps) {
                       <th>FAILED SYSTEM</th>
                       <th>SEVERITY</th>
                       <th>STATUS</th>
+                      <th>DETECTION SOURCE</th>
                       <th>DETECTED AT</th>
                       <th style={{ textAlign: 'right' }}>ACTIONS</th>
                     </tr>
@@ -251,7 +282,7 @@ export default function OverviewPage({ onNavigate, role }: OverviewProps) {
                     {activeIncidents.map((inc) => (
                       <tr key={inc.id}>
                         <td style={{ fontFamily: 'var(--cc-font-mono)', fontSize: '11px', color: '#888888' }}>
-                          {inc.id.substring(0, 8)}...
+                          {inc.incidentCode || `${inc.id.substring(0, 8)}...`}
                         </td>
                         <td style={{ fontWeight: 600 }}>{inc.title}</td>
                         <td>
@@ -263,6 +294,7 @@ export default function OverviewPage({ onNavigate, role }: OverviewProps) {
                         <td>
                           <StatusBadge type="incidentStatus" value={inc.status} />
                         </td>
+                        <td>{inc.detectionSource || '—'}</td>
                         <td style={{ fontFamily: 'var(--cc-font-mono)', fontSize: '11px', color: '#888888' }}>
                           {new Date(inc.detectedAt).toLocaleString()}
                         </td>
@@ -322,10 +354,13 @@ export default function OverviewPage({ onNavigate, role }: OverviewProps) {
                   <thead>
                     <tr>
                       <th>SYSTEM NAME</th>
+                      <th>SYSTEM ID</th>
                       <th>TYPE</th>
                       <th>CRITICALITY</th>
-                      <th>ENVIRONMENT</th>
                       <th>STATUS</th>
+                      <th>CPU</th>
+                      <th>MEMORY</th>
+                      <th>UPTIME</th>
                       <th style={{ textAlign: 'right' }}>TELEMETRY ACTION</th>
                     </tr>
                   </thead>
@@ -338,6 +373,7 @@ export default function OverviewPage({ onNavigate, role }: OverviewProps) {
                             <div style={{ fontSize: '11px', color: '#666666' }}>{sys.businessPurpose}</div>
                           )}
                         </td>
+                        <td style={{ fontFamily: 'var(--cc-font-mono)' }}>{sys.systemCode || sys.id.substring(0, 8)}</td>
                         <td>
                           <span className="cc-badge cc-badge-neutral">
                             {sys.systemType === 1
@@ -359,13 +395,11 @@ export default function OverviewPage({ onNavigate, role }: OverviewProps) {
                           <StatusBadge type="systemCriticality" value={sys.criticality} />
                         </td>
                         <td>
-                          <span style={{ fontFamily: 'var(--cc-font-mono)', fontSize: '11px', color: '#AAAAAA' }}>
-                            {sys.environment === 3 ? 'PROD' : sys.environment === 2 ? 'STAGING' : 'DEV'}
-                          </span>
+                          <StatusBadge type="systemHealth" value={sys.healthStatus} />
                         </td>
-                        <td>
-                          <StatusBadge type="systemStatus" value={sys.lifecycleStatus} />
-                        </td>
+                        <td>{sys.cpuUsagePercent == null ? '—' : `${sys.cpuUsagePercent}%`}</td>
+                        <td>{sys.memoryUsagePercent == null ? '—' : `${sys.memoryUsagePercent}%`}</td>
+                        <td>{sys.uptimePercent == null ? '—' : `${sys.uptimePercent}%`}</td>
                         <td style={{ textAlign: 'right' }}>
                           <button
                             type="button"

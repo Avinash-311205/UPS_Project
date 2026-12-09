@@ -1203,6 +1203,70 @@ a {
   background: var(--brand-blue);
 }
 
+.status-pill.online,
+.status-pill.synced,
+.status-pill.approved,
+.status-pill.delivered,
+.status-pill.detected,
+.status-pill.successful {
+  background: var(--status-green-light);
+  color: var(--status-green-text);
+  border: 1px solid var(--status-green-border);
+}
+
+.status-pill.online .status-dot,
+.status-pill.synced .status-dot,
+.status-pill.approved .status-dot,
+.status-pill.delivered .status-dot,
+.status-pill.detected .status-dot,
+.status-pill.successful .status-dot {
+  background: var(--status-green);
+}
+
+.status-pill.warning,
+.status-pill.pending,
+.status-pill.processing,
+.status-pill.partial,
+.status-pill.medium {
+  background: var(--status-amber-light);
+  color: var(--status-amber-text);
+  border: 1px solid var(--status-amber-border);
+}
+
+.status-pill.warning .status-dot,
+.status-pill.pending .status-dot,
+.status-pill.processing .status-dot,
+.status-pill.partial .status-dot,
+.status-pill.medium .status-dot {
+  background: var(--status-amber);
+}
+
+.status-pill.offline,
+.status-pill.high {
+  background: var(--status-red-light);
+  color: var(--status-red-text);
+  border: 1px solid var(--status-red-border);
+}
+
+.status-pill.offline .status-dot,
+.status-pill.high .status-dot {
+  background: var(--status-red);
+}
+
+.status-pill.dispatched,
+.status-pill.in-transit,
+.status-pill.low {
+  background: var(--brand-blue-light);
+  color: var(--brand-blue-hover);
+  border: 1px solid var(--brand-blue-border);
+}
+
+.status-pill.dispatched .status-dot,
+.status-pill.in-transit .status-dot,
+.status-pill.low .status-dot {
+  background: var(--brand-blue);
+}
+
 /* =========================================================
    TABLES (CLEAN ENTERPRISE STYLE)
    ========================================================= */

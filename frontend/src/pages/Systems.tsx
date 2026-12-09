@@ -181,6 +181,7 @@ export default function SystemsPage({ onNavigate, canManage, canRunImpactAnalysi
     return systems.filter((sys) => {
       const matchSearch =
         sys.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        sys.systemCode?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         (sys.businessPurpose && sys.businessPurpose.toLowerCase().includes(searchTerm.toLowerCase())) ||
         (sys.description && sys.description.toLowerCase().includes(searchTerm.toLowerCase()))
 
@@ -301,7 +302,7 @@ export default function SystemsPage({ onNavigate, canManage, canRunImpactAnalysi
               </strong>
             </div>
 
-            <div style={{ display: 'flex', gap: '8px' }}>
+            <div className="cc-drawer-actions">
               {canRunImpactAnalysis && (
                 <button
                   type="button"
@@ -334,7 +335,7 @@ export default function SystemsPage({ onNavigate, canManage, canRunImpactAnalysi
             <div className="cc-detail-item">
               <span className="cc-detail-label">SYSTEM ID:</span>
               <span className="cc-detail-value" style={{ fontFamily: 'var(--cc-font-mono)', fontSize: '11px' }}>
-                {selectedSystemForDetails.id}
+                {selectedSystemForDetails.systemCode || selectedSystemForDetails.id}
               </span>
             </div>
             <div className="cc-detail-item">
@@ -356,10 +357,28 @@ export default function SystemsPage({ onNavigate, canManage, canRunImpactAnalysi
               </span>
             </div>
             <div className="cc-detail-item">
+              <span className="cc-detail-label">OPERATIONAL HEALTH:</span>
+              <span className="cc-detail-value">
+                <StatusBadge type="systemHealth" value={selectedSystemForDetails.healthStatus} />
+              </span>
+            </div>
+            <div className="cc-detail-item">
               <span className="cc-detail-label">LIFECYCLE STATUS:</span>
               <span className="cc-detail-value">
                 <StatusBadge type="systemStatus" value={selectedSystemForDetails.lifecycleStatus} />
               </span>
+            </div>
+            <div className="cc-detail-item">
+              <span className="cc-detail-label">CPU USAGE:</span>
+              <span className="cc-detail-value">{selectedSystemForDetails.cpuUsagePercent == null ? '—' : `${selectedSystemForDetails.cpuUsagePercent}%`}</span>
+            </div>
+            <div className="cc-detail-item">
+              <span className="cc-detail-label">MEMORY USAGE:</span>
+              <span className="cc-detail-value">{selectedSystemForDetails.memoryUsagePercent == null ? '—' : `${selectedSystemForDetails.memoryUsagePercent}%`}</span>
+            </div>
+            <div className="cc-detail-item">
+              <span className="cc-detail-label">UPTIME:</span>
+              <span className="cc-detail-value">{selectedSystemForDetails.uptimePercent == null ? '—' : `${selectedSystemForDetails.uptimePercent}%`}</span>
             </div>
             <div className="cc-detail-item">
               <span className="cc-detail-label">REGISTERED AT:</span>
@@ -411,11 +430,16 @@ export default function SystemsPage({ onNavigate, canManage, canRunImpactAnalysi
           <table className="cc-table">
             <thead>
               <tr>
+                <th>SYSTEM ID</th>
                 <th>SYSTEM NAME</th>
                 <th>TYPE</th>
                 <th>CRITICALITY</th>
                 <th>ENVIRONMENT</th>
-                <th>STATUS</th>
+                <th>HEALTH</th>
+                <th>CPU</th>
+                <th>MEMORY</th>
+                <th>UPTIME</th>
+                <th>LIFECYCLE</th>
                 <th>CREATED</th>
                 {canManage && <th style={{ textAlign: 'right' }}>OPERATIONAL ACTIONS</th>}
               </tr>
@@ -423,6 +447,9 @@ export default function SystemsPage({ onNavigate, canManage, canRunImpactAnalysi
             <tbody>
               {filteredSystems.map((sys) => (
                 <tr key={sys.id}>
+                  <td style={{ fontFamily: 'var(--cc-font-mono)', fontSize: '11px' }}>
+                    {sys.systemCode || sys.id.substring(0, 8)}
+                  </td>
                   <td>
                     <button
                       type="button"
@@ -452,8 +479,12 @@ export default function SystemsPage({ onNavigate, canManage, canRunImpactAnalysi
                     </span>
                   </td>
                   <td>
-                    <StatusBadge type="systemStatus" value={sys.lifecycleStatus} />
+                    <StatusBadge type="systemHealth" value={sys.healthStatus} />
                   </td>
+                  <td>{sys.cpuUsagePercent == null ? '—' : `${sys.cpuUsagePercent}%`}</td>
+                  <td>{sys.memoryUsagePercent == null ? '—' : `${sys.memoryUsagePercent}%`}</td>
+                  <td>{sys.uptimePercent == null ? '—' : `${sys.uptimePercent}%`}</td>
+                  <td><StatusBadge type="systemStatus" value={sys.lifecycleStatus} /></td>
                   <td style={{ fontFamily: 'var(--cc-font-mono)', fontSize: '11px', color: 'var(--cc-text-secondary)' }}>
                     {new Date(sys.createdAt).toLocaleDateString()}
                   </td>

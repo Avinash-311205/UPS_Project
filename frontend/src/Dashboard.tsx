@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { AuthUser } from './auth/session'
-import type { Modal, Page, Shipment } from './types'
+import type { ContinuityPlan, Modal, Page, Shipment, TemporaryShipmentRecord } from './types'
 import AppLayout from './components/AppLayout'
 import ActionModal from './components/ActionModal'
 import OverviewPage from './pages/Overview'
@@ -12,14 +12,10 @@ import ImpactAnalysisPage from './pages/ImpactAnalysis'
 import ShipmentsPage from './pages/Shipments'
 import ContinuityPage from './pages/Continuity'
 import RecoveryPage from './pages/Recovery'
-import { initialShipments, operatorShipmentIds, pagesByRole, workflowStorageKeys } from './data/mockData'
-import {
-  readSharedWorkflowValue,
-  removeSharedWorkflowValue,
-  restoreApproval,
-  roleCanPerformAction,
-  saveSharedWorkflowValue,
-} from './lib/workflow'
+import { pagesByRole } from './data/navigation'
+import { roleCanPerformAction, workflowStorageKeys } from './lib/workflow'
+import { api } from './services/api'
+import { ErrorBanner, LoadingSpinner } from './components/CommonStates'
 import './styles/commandCentre.css'
 
 interface DashboardAppProps {
@@ -30,10 +26,12 @@ interface DashboardAppProps {
 export default function DashboardApp({ user, onLogout }: DashboardAppProps) {
   const [currentPage, setCurrentPage] = useState<Page>('Overview')
   const [navigationParam, setNavigationParam] = useState<string | null>(null)
-  const [approval, setApproval] = useState(restoreApproval)
-  const [continuityActive, setContinuityActive] = useState(
-    () => readSharedWorkflowValue(workflowStorageKeys.continuityActive) === 'true',
-  )
+  const [continuityPlans, setContinuityPlans] = useState<ContinuityPlan[]>([])
+  const [temporaryRecords, setTemporaryRecords] = useState<TemporaryShipmentRecord[]>([])
+  const [shipments, setShipments] = useState<Shipment[]>([])
+  const [tenantDataReady, setTenantDataReady] = useState(false)
+  const [tenantDataError, setTenantDataError] = useState<string | null>(null)
+  const [workflowMessage, setWorkflowMessage] = useState<string | null>(null)
   const [isolated, setIsolated] = useState(
     () => window.sessionStorage.getItem(workflowStorageKeys.isolated) === 'true',
   )
@@ -44,46 +42,58 @@ export default function DashboardApp({ user, onLogout }: DashboardAppProps) {
     () => window.sessionStorage.getItem(workflowStorageKeys.reconciled) === 'true',
   )
   const [pendingAction, setPendingAction] = useState<Modal>(null)
-  const [shipments, setShipments] = useState<Shipment[]>(initialShipments)
   const [shipmentSearch, setShipmentSearch] = useState('')
   const [shipmentFilter, setShipmentFilter] = useState('All shipments')
 
-  useEffect(() => {
-    function syncContinuityState(event: StorageEvent) {
-      if (event.storageArea !== window.localStorage) return
-
-      if (event.key === workflowStorageKeys.approval) {
-        const nextApproval: 'pending' | 'approved' | 'declined' =
-          event.newValue === 'approved' || event.newValue === 'declined' ? event.newValue : 'pending'
-        if (event.newValue === null) window.sessionStorage.removeItem(workflowStorageKeys.approval)
-        setApproval(nextApproval)
-      }
-
-      if (event.key === workflowStorageKeys.continuityActive) {
-        if (event.newValue === null) window.sessionStorage.removeItem(workflowStorageKeys.continuityActive)
-        setContinuityActive(event.newValue === 'true')
-      }
+  const loadTenantData = useCallback(async () => {
+    setTenantDataReady(false)
+    setTenantDataError(null)
+    try {
+      await api.seedTenantData()
+      const [shipmentData, planData, temporaryData] = await Promise.all([
+        api.getShipments(),
+        api.getContinuityPlans(),
+        api.getTemporaryShipmentRecords(),
+      ])
+      setShipments(shipmentData)
+      setContinuityPlans(planData)
+      setTemporaryRecords(temporaryData)
+    } catch (err) {
+      setTenantDataError(err instanceof Error ? err.message : 'Failed to prepare tenant operational data.')
+    } finally {
+      setTenantDataReady(true)
     }
-
-    window.addEventListener('storage', syncContinuityState)
-    return () => window.removeEventListener('storage', syncContinuityState)
   }, [])
+
+  useEffect(() => {
+    void loadTenantData()
+  }, [loadTenantData])
 
   const canApprove = user.role === 'operations-manager'
   const canManageRecovery = user.role === 'security-admin'
   const canUpdateShipments = user.role === 'hub-operator'
+  const continuityActive = continuityPlans.some((plan) => plan.approval === 'Approved')
+  const approval: 'pending' | 'approved' | 'declined' = continuityActive
+    ? 'approved'
+    : continuityPlans.some((plan) => plan.approval === 'Pending')
+      ? 'pending'
+      : 'declined'
   const visibleShipments = useMemo(() => {
-    const assigned = canUpdateShipments
-      ? shipments.filter((shipment) => operatorShipmentIds.includes(shipment.id))
-      : shipments
     const query = shipmentSearch.trim().toLowerCase()
-    return assigned.filter((shipment) => {
+    return shipments.filter((shipment) => {
       const matchesFilter = shipmentFilter === 'All shipments' || shipment.status === shipmentFilter
-      const matchesSearch = !query || [shipment.id, shipment.customer, shipment.destination, shipment.system]
+      const matchesSearch = !query || [
+        shipment.shipmentCode,
+        shipment.origin,
+        shipment.destination,
+        shipment.vehicle,
+        shipment.status,
+        shipment.priority,
+      ]
         .some((value) => value.toLowerCase().includes(query))
       return matchesFilter && matchesSearch
     })
-  }, [canUpdateShipments, shipmentFilter, shipmentSearch, shipments])
+  }, [shipmentFilter, shipmentSearch, shipments])
 
   function handleNavigate(page: Page, param?: string) {
     if (!pagesByRole[user.role].includes(page)) return
@@ -109,18 +119,6 @@ export default function DashboardApp({ user, onLogout }: DashboardAppProps) {
         setIsolated(true)
         window.sessionStorage.setItem(workflowStorageKeys.isolated, 'true')
         break
-      case 'approve':
-        setApproval('approved')
-        setContinuityActive(true)
-        saveSharedWorkflowValue(workflowStorageKeys.approval, 'approved')
-        saveSharedWorkflowValue(workflowStorageKeys.continuityActive, 'true')
-        break
-      case 'decline':
-        setApproval('declined')
-        setContinuityActive(false)
-        saveSharedWorkflowValue(workflowStorageKeys.approval, 'declined')
-        removeSharedWorkflowValue(workflowStorageKeys.continuityActive)
-        break
       case 'restore':
         setPermanentSystemsValidated(true)
         setIsolated(false)
@@ -136,12 +134,29 @@ export default function DashboardApp({ user, onLogout }: DashboardAppProps) {
     setPendingAction(null)
   }
 
-  function recordShipmentUpdate(shipmentId: string) {
+  async function recordShipmentUpdate(shipmentCode: string) {
     if (!canUpdateShipments || !continuityActive) return
-    setShipments((current) => current.map((shipment) => shipment.id === shipmentId
-      ? { ...shipment, lastUpdate: new Date().toLocaleString() }
-      : shipment))
+    setWorkflowMessage(null)
+    try {
+      const record = await api.createTemporaryShipmentRecord(shipmentCode, 'Manual shipment update recorded')
+      setTemporaryRecords((current) => [...current, record])
+      setWorkflowMessage(`Temporary update ${record.recordCode} recorded.`)
+    } catch (err) {
+      setWorkflowMessage(err instanceof Error ? err.message : 'Failed to record temporary shipment activity.')
+    }
   }
+
+  async function updatePlanApproval(planCode: string, nextApproval: 'Approved' | 'Rejected') {
+    setWorkflowMessage(null)
+    try {
+      const updated = await api.updateContinuityPlanApproval(planCode, nextApproval)
+      setContinuityPlans((current) => current.map((plan) => plan.planCode === updated.planCode ? updated : plan))
+    } catch (err) {
+      setWorkflowMessage(err instanceof Error ? err.message : 'Failed to save continuity plan decision.')
+    }
+  }
+
+  if (!tenantDataReady) return <LoadingSpinner label="PREPARING TENANT OPERATIONAL DATA..." />
 
   return (
     <AppLayout
@@ -151,6 +166,13 @@ export default function DashboardApp({ user, onLogout }: DashboardAppProps) {
       onLogout={onLogout}
       continuityApproval={approval}
     >
+      {tenantDataError && (
+        <ErrorBanner
+          message={tenantDataError}
+          onDismiss={() => setTenantDataError(null)}
+        />
+      )}
+      {workflowMessage && <ErrorBanner message={workflowMessage} onDismiss={() => setWorkflowMessage(null)} />}
       {currentPage === 'Overview' && <OverviewPage onNavigate={handleNavigate} role={user.role} />}
       {currentPage === 'Systems' && (
         <SystemsPage
@@ -183,16 +205,17 @@ export default function DashboardApp({ user, onLogout }: DashboardAppProps) {
           continuityActive={continuityActive}
           canUpdate={canUpdateShipments}
           onRecordUpdate={recordShipmentUpdate}
+          temporaryRecords={temporaryRecords}
         />
       )}
       {currentPage === 'Continuity' && (
         <ContinuityPage
           canApprove={canApprove}
-          approval={approval}
           continuityActive={continuityActive}
+          plans={continuityPlans}
+          temporaryRecords={temporaryRecords}
           shipments={shipments}
-          onAction={setPendingAction}
-          onPage={handlePageChange}
+          onPlanApproval={updatePlanApproval}
         />
       )}
       {currentPage === 'Recovery' && (
