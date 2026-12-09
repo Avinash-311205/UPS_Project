@@ -1,8 +1,6 @@
 using System.Security.Claims;
 using System.Text;
 using Backend.Infrastructure.Persistence;
-using Backend.Modules.IAM.Interfaces;
-using Backend.Modules.IAM.Services;
 using Backend.Modules.IAM.Tests;
 using Backend.Modules.Identity.Enums;
 using Backend.Modules.Identity.Interfaces;
@@ -35,6 +33,7 @@ using Backend.Modules.Incidents.Interfaces;
 using Backend.Modules.Incidents.Repositories;
 using Backend.Modules.Incidents.Services;
 using Backend.Modules.Incidents.Tests;
+using Backend.Modules.OperationalData.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -70,8 +69,7 @@ namespace Backend
                 var opsExit = BusinessOperationTests.RunAllTests();
                 var impactExit = ImpactAnalysisTests.RunAllTests();
                 var incidentExit = IncidentTests.RunAllTests();
-                var iamExit = IamManagementTests.RunAllTests();
-                var exitCode = (tenantExit == 0 && systemsExit == 0 && depExit == 0 && graphExit == 0 && opsExit == 0 && impactExit == 0 && incidentExit == 0 && iamExit == 0) ? 0 : 1;
+                var exitCode = (tenantExit == 0 && systemsExit == 0 && depExit == 0 && graphExit == 0 && opsExit == 0 && impactExit == 0 && incidentExit == 0) ? 0 : 1;
                 Environment.Exit(exitCode);
                 return;
             }
@@ -122,9 +120,7 @@ namespace Backend
             // Incident Management module services
             builder.Services.AddScoped<IIncidentRepository, IncidentRepository>();
             builder.Services.AddScoped<IIncidentService, IncidentService>();
-
-            // IAM module services
-            builder.Services.AddScoped<IIamService, IamService>();
+            builder.Services.AddScoped<TenantDataSeeder>();
 
             // JWT Bearer Authentication
             var jwtKey = builder.Configuration["Jwt:Key"]
@@ -229,14 +225,7 @@ namespace Backend
                 };
             });
 
-            builder.Services.AddAuthorization(options =>
-            {
-                options.AddPolicy("RootOnly", policy =>
-                {
-                    policy.RequireAuthenticatedUser();
-                    policy.RequireRole("Root");
-                });
-            });
+            builder.Services.AddAuthorization();
             builder.Services.AddControllers();
 
             // OpenAPI / Swagger with JWT Bearer support

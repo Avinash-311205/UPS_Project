@@ -106,9 +106,9 @@ export default function IncidentsPage({ onNavigate }: IncidentsPageProps) {
   function handleOpenStatusTransition(inc: IncidentResponseDTO) {
     setTransitioningIncident(inc)
     // Suggest the next natural status step
-    if (inc.status === IncidentStatus.Open) setTargetStatus(IncidentStatus.Investigating)
+    if (inc.status === IncidentStatus.Open || inc.status === IncidentStatus.Active) setTargetStatus(IncidentStatus.Investigating)
     else if (inc.status === IncidentStatus.Investigating) setTargetStatus(IncidentStatus.Mitigating)
-    else if (inc.status === IncidentStatus.Mitigating) setTargetStatus(IncidentStatus.Resolved)
+    else if (inc.status === IncidentStatus.Mitigating || inc.status === IncidentStatus.Contained) setTargetStatus(IncidentStatus.Resolved)
     else if (inc.status === IncidentStatus.Resolved) setTargetStatus(IncidentStatus.Closed)
     else setTargetStatus(IncidentStatus.Closed)
     setResolutionNotes('')
@@ -201,8 +201,10 @@ export default function IncidentsPage({ onNavigate }: IncidentsPageProps) {
   const filteredIncidents = useMemo(() => {
     return incidents.filter((inc) => {
       const matchesSearch =
+        (inc.incidentCode || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
         inc.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
         inc.failedSystemName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (inc.detectionSource || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
         (inc.description && inc.description.toLowerCase().includes(searchTerm.toLowerCase()))
       const matchesStatus = statusFilter === 'all' || inc.status === Number(statusFilter)
       const matchesSeverity = severityFilter === 'all' || inc.severity === Number(severityFilter)
@@ -355,7 +357,7 @@ export default function IncidentsPage({ onNavigate }: IncidentsPageProps) {
             <div className="cc-detail-item">
               <span className="cc-detail-label">INCIDENT ID:</span>
               <span className="cc-detail-value" style={{ fontFamily: 'var(--cc-font-mono)', fontSize: '11px' }}>
-                {selectedIncidentForDetails.id}
+                {selectedIncidentForDetails.incidentCode || selectedIncidentForDetails.id}
               </span>
             </div>
             <div className="cc-detail-item">
@@ -379,8 +381,12 @@ export default function IncidentsPage({ onNavigate }: IncidentsPageProps) {
             <div className="cc-detail-item">
               <span className="cc-detail-label">DISRUPTION TYPE:</span>
               <span className="cc-detail-value">
-                {incidentTypeLabels[selectedIncidentForDetails.incidentType]}
+                {selectedIncidentForDetails.title}
               </span>
+            </div>
+            <div className="cc-detail-item">
+              <span className="cc-detail-label">DETECTION SOURCE:</span>
+              <span className="cc-detail-value">{selectedIncidentForDetails.detectionSource || '—'}</span>
             </div>
             <div className="cc-detail-item">
               <span className="cc-detail-label">DETECTED TIMESTAMP:</span>
@@ -433,11 +439,11 @@ export default function IncidentsPage({ onNavigate }: IncidentsPageProps) {
             <thead>
               <tr>
                 <th>INCIDENT ID</th>
-                <th>TITLE</th>
-                <th>FAILED SYSTEM</th>
-                <th>TYPE</th>
+                <th>SYSTEM</th>
+                <th>INCIDENT TYPE</th>
                 <th>SEVERITY</th>
                 <th>STATUS</th>
+                <th>DETECTION SOURCE</th>
                 <th>DETECTED</th>
                 <th style={{ textAlign: 'right' }}>COMMAND ACTIONS</th>
               </tr>
@@ -457,7 +463,12 @@ export default function IncidentsPage({ onNavigate }: IncidentsPageProps) {
                     }}
                   >
                     <td style={{ fontFamily: 'var(--cc-font-mono)', fontSize: '11px', color: 'var(--cc-text-secondary)' }}>
-                      {inc.id.substring(0, 8)}...
+                      {inc.incidentCode || `${inc.id.substring(0, 8)}...`}
+                    </td>
+                    <td>
+                      <span style={{ fontFamily: 'var(--cc-font-mono)', fontWeight: 600 }}>
+                        {inc.failedSystemName}
+                      </span>
                     </td>
                     <td>
                       <button
@@ -470,21 +481,12 @@ export default function IncidentsPage({ onNavigate }: IncidentsPageProps) {
                       </button>
                     </td>
                     <td>
-                      <span style={{ fontFamily: 'var(--cc-font-mono)', fontWeight: 600 }}>
-                        {inc.failedSystemName}
-                      </span>
-                    </td>
-                    <td>
-                      <span className="cc-badge cc-badge-neutral">
-                        {incidentTypeLabels[inc.incidentType] || 'Other'}
-                      </span>
-                    </td>
-                    <td>
                       <StatusBadge type="incidentSeverity" value={inc.severity} />
                     </td>
                     <td>
                       <StatusBadge type="incidentStatus" value={inc.status} />
                     </td>
+                    <td>{inc.detectionSource || '—'}</td>
                     <td style={{ fontFamily: 'var(--cc-font-mono)', fontSize: '11px', color: 'var(--cc-text-secondary)' }}>
                       {new Date(inc.detectedAt).toLocaleString()}
                     </td>
@@ -579,7 +581,7 @@ export default function IncidentsPage({ onNavigate }: IncidentsPageProps) {
               className="cc-input"
               required
               maxLength={200}
-              placeholder="e.g. EDI Gateway TLS Protocol Outage & Cipher Mismatch"
+              placeholder="e.g. EDI TLS Protocol Outage & Cipher Mismatch"
               value={createData.title}
               onChange={(e) => setCreateData({ ...createData, title: e.target.value })}
             />

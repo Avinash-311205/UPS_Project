@@ -197,6 +197,7 @@ namespace Backend.Modules.Dependencies.Services
                 DependencySystemId = dependency.DependencySystemId,
                 DependencySystem = dependency.DependencySystem != null ? MapSystemSummary(dependency.DependencySystem) : null,
                 DependencyType = dependency.DependencyType,
+                Description = dependency.Description,
                 CreatedAt = dependency.CreatedAt,
                 UpdatedAt = dependency.UpdatedAt
             };
@@ -209,7 +210,12 @@ namespace Backend.Modules.Dependencies.Services
                 Id = system.Id,
                 TenantId = system.TenantId,
                 Name = system.Name,
+                SystemCode = system.SystemCode,
                 SystemType = system.SystemType,
+                HealthStatus = system.HealthStatus,
+                CpuUsagePercent = system.CpuUsagePercent,
+                MemoryUsagePercent = system.MemoryUsagePercent,
+                UptimePercent = system.UptimePercent,
                 Description = system.Description,
                 BusinessPurpose = system.BusinessPurpose,
                 Criticality = system.Criticality,

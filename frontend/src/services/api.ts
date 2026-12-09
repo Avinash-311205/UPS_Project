@@ -15,10 +15,10 @@ import type {
   UpdateIncidentDTO,
   UpdateIncidentStatusDTO,
   ImpactAnalysisResponseDTO,
-  IamUserResponseDTO,
-  CreateIamUserDTO,
-  ResetIamUserPasswordDTO,
-  UserStatus,
+  Shipment,
+  ContinuityPlan,
+  TemporaryShipmentRecord,
+  AttackSimulationResult,
 } from '../types'
 
 const TOKEN_KEY = 'resiliencex-auth-token'
@@ -73,6 +73,49 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
 }
 
 export const api = {
+  async seedTenantData(): Promise<void> {
+    const res = await request<boolean>('/api/operational-data/seed', { method: 'POST' })
+    if (!res.success) throw new Error(res.message || 'Failed to prepare tenant data')
+  },
+
+  async getShipments(): Promise<Shipment[]> {
+    const res = await request<Shipment[]>('/api/operational-data/shipments')
+    return res.data || []
+  },
+
+  async getContinuityPlans(): Promise<ContinuityPlan[]> {
+    const res = await request<ContinuityPlan[]>('/api/operational-data/continuity-plans')
+    return res.data || []
+  },
+
+  async updateContinuityPlanApproval(planCode: string, approval: 'Approved' | 'Rejected'): Promise<ContinuityPlan> {
+    const res = await request<ContinuityPlan>(
+      `/api/operational-data/continuity-plans/${encodeURIComponent(planCode)}/approval`,
+      { method: 'PATCH', body: JSON.stringify({ approval }) },
+    )
+    if (!res.data) throw new Error(res.message || 'Failed to save continuity plan decision')
+    return res.data
+  },
+
+  async getTemporaryShipmentRecords(): Promise<TemporaryShipmentRecord[]> {
+    const res = await request<TemporaryShipmentRecord[]>('/api/operational-data/temporary-shipment-records')
+    return res.data || []
+  },
+
+  async createTemporaryShipmentRecord(shipmentCode: string, activity: string): Promise<TemporaryShipmentRecord> {
+    const res = await request<TemporaryShipmentRecord>('/api/operational-data/temporary-shipment-records', {
+      method: 'POST',
+      body: JSON.stringify({ shipmentCode, activity }),
+    })
+    if (!res.data) throw new Error(res.message || 'Failed to record temporary shipment activity')
+    return res.data
+  },
+
+  async getAttackSimulationResults(): Promise<AttackSimulationResult[]> {
+    const res = await request<AttackSimulationResult[]>('/api/operational-data/attack-simulation-results')
+    return res.data || []
+  },
+
   // ==========================================
   // SYSTEMS
   // ==========================================
@@ -291,39 +334,5 @@ export const api = {
     const res = await request<ImpactAnalysisResponseDTO>(`/api/impact-analysis/${systemId}`)
     if (!res.data) throw new Error(res.message || 'Failed to calculate impact analysis')
     return res.data
-  },
-
-  // ==========================================
-  // IAM MANAGEMENT (ROOT-ONLY)
-  // ==========================================
-  async getIamUsers(): Promise<IamUserResponseDTO[]> {
-    const res = await request<IamUserResponseDTO[]>('/api/iam/users')
-    return res.data || []
-  },
-
-  async createIamUser(data: CreateIamUserDTO): Promise<IamUserResponseDTO> {
-    const res = await request<IamUserResponseDTO>('/api/iam/users', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    })
-    if (!res.data) throw new Error(res.message || 'Failed to provision IAM user')
-    return res.data
-  },
-
-  async updateIamUserStatus(id: number, status: UserStatus): Promise<IamUserResponseDTO> {
-    const res = await request<IamUserResponseDTO>(`/api/iam/users/${id}/status`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status }),
-    })
-    if (!res.data) throw new Error(res.message || 'Failed to update user status')
-    return res.data
-  },
-
-  async resetIamUserPassword(id: number, data: ResetIamUserPasswordDTO): Promise<string> {
-    const res = await request<object>(`/api/iam/users/${id}/reset-password`, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    })
-    return res.message || 'Password reset successfully'
   },
 }

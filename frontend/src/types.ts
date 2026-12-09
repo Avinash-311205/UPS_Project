@@ -10,7 +10,6 @@ export type Page =
   | 'Shipments'
   | 'Continuity'
   | 'Recovery'
-  | 'IamManagement'
 
 // ==========================================
 // CONSTANTS & TYPES (erasableSyntaxOnly compliant)
@@ -47,6 +46,14 @@ export const SystemLifecycleStatus = {
   Inactive: 2,
 } as const
 export type SystemLifecycleStatus = (typeof SystemLifecycleStatus)[keyof typeof SystemLifecycleStatus]
+
+export const SystemHealthStatus = {
+  Unknown: 0,
+  Online: 1,
+  Warning: 2,
+  Offline: 3,
+} as const
+export type SystemHealthStatus = (typeof SystemHealthStatus)[keyof typeof SystemHealthStatus]
 
 export const DependencyType = {
   Mandatory: 1,
@@ -88,6 +95,8 @@ export const IncidentStatus = {
   Mitigating: 3,
   Resolved: 4,
   Closed: 5,
+  Active: 6,
+  Contained: 7,
 } as const
 export type IncidentStatus = (typeof IncidentStatus)[keyof typeof IncidentStatus]
 
@@ -133,7 +142,7 @@ export const systemTypeLabels: Record<SystemType, string> = {
   [SystemType.WMS]: 'WMS (Warehouse Management)',
   [SystemType.YMS]: 'YMS (Yard Management)',
   [SystemType.Telematics]: 'Telematics & IoT',
-  [SystemType.EDI]: 'EDI Gateway',
+  [SystemType.EDI]: 'EDI',
   [SystemType.ERP]: 'ERP Enterprise Core',
   [SystemType.Other]: 'Other System',
 }
@@ -191,6 +200,8 @@ export const incidentStatusLabels: Record<IncidentStatus, string> = {
   [IncidentStatus.Mitigating]: 'Mitigating',
   [IncidentStatus.Resolved]: 'Resolved',
   [IncidentStatus.Closed]: 'Closed',
+  [IncidentStatus.Active]: 'Active',
+  [IncidentStatus.Contained]: 'Contained',
 }
 
 export const incidentTypeLabels: Record<IncidentType, string> = {
@@ -217,13 +228,41 @@ export const operationImpactSeverityLabels: Record<OperationImpactSeverity, stri
   [OperationImpactSeverity.Critical]: 'Critical Severity',
 }
 
-// Legacy types preserved for transition
+// Operational data
 export type LegacyPage = 'Overview' | 'Systems' | 'Incidents' | 'Shipments' | 'Continuity' | 'Recovery'
-export type SystemStatus = 'Operational' | 'Degraded' | 'Isolated' | 'Recovering'
-export type ShipmentStatus = 'On track' | 'At risk' | 'Continuity'
-export type Modal = 'isolate' | 'approve' | 'decline' | 'restore' | 'reconcile' | null
-export type System = { name: string; description: string; status: SystemStatus; latency: string; uptime: string; icon: string }
-export type Shipment = { id: string; destination: string; customer: string; eta: string; status: ShipmentStatus; system: string; lastUpdate?: string }
+export type Modal = 'isolate' | 'restore' | 'reconcile' | null
+export interface Shipment {
+  shipmentCode: string
+  origin: string
+  destination: string
+  vehicle: string
+  status: string
+  priority: string
+}
+export interface ContinuityPlan {
+  planCode: string
+  incidentCode: string
+  affectedSystemCode: string
+  recommendedAction: string
+  approval: 'Approved' | 'Pending' | 'Rejected'
+  createdAt: string
+  updatedAt?: string | null
+}
+export interface TemporaryShipmentRecord {
+  recordCode: string
+  shipmentCode: string
+  activity: string
+  operatorCode: string
+  syncStatus: string
+  createdAt: string
+}
+export interface AttackSimulationResult {
+  testCode: string
+  scenario: string
+  targetSystemCode: string
+  detectionResult: string
+  continuityResult: string
+}
 
 // ==========================================
 // API DTO CONTRACTS
@@ -240,7 +279,12 @@ export interface LogisticsSystemResponseDTO {
   id: string
   tenantId: string
   name: string
+  systemCode?: string | null
   systemType: SystemType
+  healthStatus: SystemHealthStatus
+  cpuUsagePercent?: number | null
+  memoryUsagePercent?: number | null
+  uptimePercent?: number | null
   description?: string | null
   businessPurpose?: string | null
   criticality: SystemCriticality
@@ -279,6 +323,7 @@ export interface SystemDependencyResponseDTO {
   dependencySystemId: string
   dependencySystem?: LogisticsSystemResponseDTO | null
   dependencyType: DependencyType
+  description?: string | null
   createdAt: string
   updatedAt?: string | null
 }
@@ -337,12 +382,14 @@ export interface IncidentResponseDTO {
   id: string
   tenantId: string
   failedSystemId: string
+  incidentCode?: string | null
   failedSystemName: string
   failedSystemCriticality: SystemCriticality
   title: string
   description?: string | null
   incidentType: IncidentType
   severity: IncidentSeverity
+  detectionSource?: string | null
   status: IncidentStatus
   detectedAt: string
   createdAt: string
@@ -434,56 +481,5 @@ export interface ImpactAnalysisResponseDTO {
   lowOperationsCount: number
   requiresVerificationOperationsCount: number
   affectedOperations: AffectedOperationDTO[]
-}
-
-// ==========================================
-// IAM & ROOT ACCOUNT MANAGEMENT TYPES
-// ==========================================
-
-export const AccountType = {
-  Root: 1,
-  IAM: 2,
-} as const
-export type AccountType = (typeof AccountType)[keyof typeof AccountType]
-
-export const accountTypeLabels: Record<AccountType, string> = {
-  [AccountType.Root]: 'Root',
-  [AccountType.IAM]: 'IAM User',
-}
-
-export const UserStatus = {
-  Active: 1,
-  Inactive: 2,
-} as const
-export type UserStatus = (typeof UserStatus)[keyof typeof UserStatus]
-
-export const userStatusLabels: Record<UserStatus, string> = {
-  [UserStatus.Active]: 'Active',
-  [UserStatus.Inactive]: 'Inactive',
-}
-
-export interface IamUserResponseDTO {
-  id: number
-  username: string
-  email: string
-  tenantId: string | null
-  accountType: AccountType
-  status: UserStatus
-  createdAt: string
-  updatedAt?: string | null
-}
-
-export interface CreateIamUserDTO {
-  username: string
-  email: string
-  password: string
-}
-
-export interface UpdateIamUserStatusDTO {
-  status: UserStatus
-}
-
-export interface ResetIamUserPasswordDTO {
-  newPassword: string
 }
 

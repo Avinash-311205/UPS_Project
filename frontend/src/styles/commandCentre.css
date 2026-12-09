@@ -879,9 +879,23 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
   border-bottom: 1px solid var(--cc-border);
   padding-bottom: 12px;
   margin-bottom: 16px;
+}
+
+.cc-drawer-header > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cc-drawer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
 }
 
 .cc-grid-details {
@@ -891,6 +905,7 @@
 }
 
 .cc-detail-item {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -908,6 +923,7 @@
   font-size: 12px;
   color: var(--cc-text-primary);
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 /* Enterprise workspace refinements */
@@ -2579,6 +2595,21 @@
 .cc-table-link:hover {
   color: #1948AA;
   text-decoration: underline;
+}
+
+@media (max-width: 700px) {
+  .cc-drawer-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .cc-drawer-actions {
+    justify-content: flex-start;
+  }
+
+  .cc-drawer-actions .cc-button {
+    white-space: normal;
+  }
 }
 
 .cc-toolbar > div:first-child > p {

@@ -275,10 +275,10 @@ namespace Backend.Modules.Incidents.Services
 
             return current switch
             {
-                IncidentStatus.Open => target is IncidentStatus.Investigating or IncidentStatus.Mitigating or IncidentStatus.Resolved or IncidentStatus.Closed,
-                IncidentStatus.Investigating => target is IncidentStatus.Open or IncidentStatus.Mitigating or IncidentStatus.Resolved or IncidentStatus.Closed,
-                IncidentStatus.Mitigating => target is IncidentStatus.Investigating or IncidentStatus.Resolved or IncidentStatus.Closed,
-                IncidentStatus.Resolved => target is IncidentStatus.Closed or IncidentStatus.Investigating or IncidentStatus.Mitigating,
+                IncidentStatus.Open or IncidentStatus.Active => target is IncidentStatus.Investigating or IncidentStatus.Mitigating or IncidentStatus.Contained or IncidentStatus.Resolved or IncidentStatus.Closed,
+                IncidentStatus.Investigating => target is IncidentStatus.Open or IncidentStatus.Active or IncidentStatus.Mitigating or IncidentStatus.Contained or IncidentStatus.Resolved or IncidentStatus.Closed,
+                IncidentStatus.Mitigating or IncidentStatus.Contained => target is IncidentStatus.Investigating or IncidentStatus.Resolved or IncidentStatus.Closed,
+                IncidentStatus.Resolved => target is IncidentStatus.Closed or IncidentStatus.Investigating or IncidentStatus.Mitigating or IncidentStatus.Contained,
                 IncidentStatus.Closed => false, // Closed is terminal
                 _ => false
             };
@@ -291,12 +291,14 @@ namespace Backend.Modules.Incidents.Services
                 Id = incident.Id,
                 TenantId = incident.TenantId,
                 FailedSystemId = incident.FailedSystemId,
+                IncidentCode = incident.IncidentCode,
                 FailedSystemName = incident.FailedSystem?.Name ?? string.Empty,
                 FailedSystemCriticality = incident.FailedSystem?.Criticality ?? SystemCriticality.Medium,
                 Title = incident.Title,
                 Description = incident.Description,
                 IncidentType = incident.IncidentType,
                 Severity = incident.Severity,
+                DetectionSource = incident.DetectionSource,
                 Status = incident.Status,
                 DetectedAt = incident.DetectedAt,
                 CreatedAt = incident.CreatedAt,

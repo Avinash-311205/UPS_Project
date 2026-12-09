@@ -25,6 +25,9 @@ namespace Backend.Infrastructure.Persistence.Configurations
                 .IsRequired()
                 .HasConversion<int>();
 
+            builder.Property(d => d.Description)
+                .HasMaxLength(200);
+
             builder.Property(d => d.CreatedAt)
                 .IsRequired();
 

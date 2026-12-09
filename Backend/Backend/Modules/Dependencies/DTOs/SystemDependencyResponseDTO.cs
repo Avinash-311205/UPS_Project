@@ -19,6 +19,8 @@ namespace Backend.Modules.Dependencies.DTOs
 
         public DependencyType DependencyType { get; set; }
 
+        public string? Description { get; set; }
+
         public DateTime CreatedAt { get; set; }
 
         public DateTime? UpdatedAt { get; set; }

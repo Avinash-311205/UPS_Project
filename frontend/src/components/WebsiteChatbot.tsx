@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { UserRole } from '../auth/session'
 import { roleLabels } from '../auth/session'
-import { pagesByRole } from '../data/mockData'
+import { pagesByRole } from '../data/navigation'
 import type { Page } from '../types'
 import './WebsiteChatbot.css'
 
@@ -57,11 +57,6 @@ const pageDetails: Record<Page, { label: string; description: string; keywords: 
     label: 'Recovery',
     description: 'review system recovery progress and role-authorized recovery actions',
     keywords: ['recovery', 'restore', 'restoration', 'reconcile'],
-  },
-  IamManagement: {
-    label: 'IAM management',
-    description: 'manage identity and access settings',
-    keywords: ['iam', 'identity', 'access management', 'users'],
   },
 }
 

@@ -19,7 +19,18 @@ namespace Backend.Modules.Systems.Models
         [MaxLength(100)]
         public string Name { get; set; } = string.Empty;
 
+        [MaxLength(20)]
+        public string? SystemCode { get; set; }
+
         public SystemType SystemType { get; set; }
+
+        public SystemHealthStatus HealthStatus { get; set; } = SystemHealthStatus.Unknown;
+
+        public int? CpuUsagePercent { get; set; }
+
+        public int? MemoryUsagePercent { get; set; }
+
+        public decimal? UptimePercent { get; set; }
 
         [MaxLength(500)]
         public string? Description { get; set; }

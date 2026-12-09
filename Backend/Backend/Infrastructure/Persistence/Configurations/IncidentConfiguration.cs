@@ -18,6 +18,9 @@ namespace Backend.Infrastructure.Persistence.Configurations
             builder.Property(i => i.FailedSystemId)
                 .IsRequired();
 
+            builder.Property(i => i.IncidentCode)
+                .HasMaxLength(20);
+
             builder.Property(i => i.Title)
                 .IsRequired()
                 .HasMaxLength(200);
@@ -32,6 +35,9 @@ namespace Backend.Infrastructure.Persistence.Configurations
             builder.Property(i => i.Severity)
                 .IsRequired()
                 .HasConversion<int>();
+
+            builder.Property(i => i.DetectionSource)
+                .HasMaxLength(100);
 
             builder.Property(i => i.Status)
                 .IsRequired()
@@ -64,6 +70,7 @@ namespace Backend.Infrastructure.Persistence.Configurations
             builder.HasIndex(i => new { i.TenantId, i.Severity });
             builder.HasIndex(i => new { i.TenantId, i.FailedSystemId });
             builder.HasIndex(i => new { i.TenantId, i.CreatedAt });
+            builder.HasIndex(i => new { i.TenantId, i.IncidentCode }).IsUnique();
         }
     }
 }

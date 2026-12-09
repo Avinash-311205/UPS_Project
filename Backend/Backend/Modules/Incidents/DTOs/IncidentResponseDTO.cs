@@ -11,6 +11,8 @@ namespace Backend.Modules.Incidents.DTOs
 
         public Guid FailedSystemId { get; set; }
 
+        public string? IncidentCode { get; set; }
+
         public string FailedSystemName { get; set; } = string.Empty;
 
         public SystemCriticality FailedSystemCriticality { get; set; }
@@ -22,6 +24,8 @@ namespace Backend.Modules.Incidents.DTOs
         public IncidentType IncidentType { get; set; }
 
         public IncidentSeverity Severity { get; set; }
+
+        public string? DetectionSource { get; set; }
 
         public IncidentStatus Status { get; set; }
 

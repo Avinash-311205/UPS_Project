@@ -30,6 +30,7 @@ interface DependencyGraphEdge {
   sourceId: string
   targetId: string
   dependencyType: DependencyType
+  description?: string | null
 }
 
 interface DependencyGraphLayout {
@@ -61,6 +62,7 @@ function buildDependencyGraph(dependencies: SystemDependencyResponseDTO[]): Depe
       sourceId,
       targetId,
       dependencyType: dependency.dependencyType,
+      description: dependency.description,
     }
   })
 
@@ -262,7 +264,8 @@ export default function DependenciesPage({ onNavigate, canManage }: Dependencies
       const provName = dep.dependencySystem?.name || dep.dependencySystemId
       const matchesSearch =
         depName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        provName.toLowerCase().includes(searchTerm.toLowerCase())
+        provName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (dep.description || '').toLowerCase().includes(searchTerm.toLowerCase())
       const matchesType = typeFilter === 'all' || dep.dependencyType === Number(typeFilter)
       return matchesSearch && matchesType
     })
@@ -398,6 +401,7 @@ export default function DependenciesPage({ onNavigate, canManage }: Dependencies
                 <th>DEPENDENT SYSTEM (RELIANT)</th>
                 <th style={{ textAlign: 'center' }}>RELATIONSHIP</th>
                 <th>PROVIDER SYSTEM (DEPENDENCY)</th>
+                <th>DEPENDENCY DETAILS</th>
                 <th>CLASSIFICATION</th>
                 <th>ESTABLISHED</th>
                 <th style={{ textAlign: 'right' }}>ACTIONS</th>
@@ -431,6 +435,7 @@ export default function DependenciesPage({ onNavigate, canManage }: Dependencies
                       </div>
                     )}
                   </td>
+                  <td>{dep.description || '—'}</td>
                   <td>
                     <StatusBadge type="dependencyType" value={dep.dependencyType} />
                   </td>
@@ -532,6 +537,7 @@ export default function DependenciesPage({ onNavigate, canManage }: Dependencies
                     <title>
                       {source.name} supports {target.name} (
                       {dependencyTypeLabels[edge.dependencyType]})
+                      {edge.description ? `: ${edge.description}` : ''}
                     </title>
                   </path>
                 )

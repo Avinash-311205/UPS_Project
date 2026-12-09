@@ -2,6 +2,7 @@ using Backend.Common.Interfaces;
 using Backend.Modules.Dependencies.Enums;
 using Backend.Modules.Systems.Models;
 using Backend.Modules.Tenants.Models;
+using System.ComponentModel.DataAnnotations;
 
 namespace Backend.Modules.Dependencies.Models
 {
@@ -22,6 +23,9 @@ namespace Backend.Modules.Dependencies.Models
         public LogisticsSystem? DependencySystem { get; set; }
 
         public DependencyType DependencyType { get; set; }
+
+        [MaxLength(200)]
+        public string? Description { get; set; }
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
