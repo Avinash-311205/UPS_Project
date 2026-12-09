@@ -198,7 +198,7 @@ namespace Backend.Controllers
             }
 
             await using var transaction = await _database.Database.BeginTransactionAsync(
-                IsolationLevel.Serializable,
+                IsolationLevel.RepeatableRead,
                 cancellationToken);
             var codes = await _database.TemporaryShipmentRecords
                 .Select(record => record.RecordCode)

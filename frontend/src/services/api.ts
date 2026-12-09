@@ -20,9 +20,9 @@ import type {
   TemporaryShipmentRecord,
   AttackSimulationResult,
 } from '../types'
+import { buildApiUrl } from './apiConfig'
 
 const TOKEN_KEY = 'resiliencex-auth-token'
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
 function getAuthHeader(): Record<string, string> {
   const token = window.sessionStorage.getItem(TOKEN_KEY)
   if (!token) return {}
@@ -36,9 +36,11 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     ...(options.headers || {}),
   }
 
+  const url = buildApiUrl(endpoint)
+
   let response: Response
   try {
-    response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    response = await fetch(url, {
       ...options,
       headers,
     })

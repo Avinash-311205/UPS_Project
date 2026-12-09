@@ -2,7 +2,10 @@
 using System.Security.Claims;
 using System.Text;
 using System.Text.RegularExpressions;
+using Backend.Common.Responses;
 using Backend.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Cors.Infrastructure;
+using Microsoft.AspNetCore.Diagnostics;
 using Backend.Modules.IAM.Tests;
 using Backend.Modules.Identity.Enums;
 using Backend.Modules.Identity.Interfaces;
@@ -71,6 +74,7 @@ namespace Backend
                 var opsExit = BusinessOperationTests.RunAllTests();
                 var impactExit = ImpactAnalysisTests.RunAllTests();
                 var incidentExit = IncidentTests.RunAllTests();
+                var regressionExit = Backend.Modules.OperationalData.Tests.ProductionRegressionTests.RunAllTests();
 
                 var exitCode =
                     tenantExit == 0 &&
@@ -79,7 +83,8 @@ namespace Backend
                     graphExit == 0 &&
                     opsExit == 0 &&
                     impactExit == 0 &&
-                    incidentExit == 0 ? 0 : 1;
+                    incidentExit == 0 &&
+                    regressionExit == 0 ? 0 : 1;
 
                 Environment.Exit(exitCode);
                 return;
@@ -398,7 +403,53 @@ namespace Backend
                 app.UseSwaggerUI();
             }
 
-            // CORS must run before authentication and authorization
+            // Handle unhandled exceptions and re-apply FrontendPolicy CORS headers after
+            // ExceptionHandlerMiddleware clears response headers, so 500 responses return
+            // structured JSON with valid CORS headers instead of empty CORS-blocked responses.
+            app.UseExceptionHandler(errorApp =>
+            {
+                errorApp.Run(async context =>
+                {
+                    var exceptionFeature = context.Features.Get<IExceptionHandlerFeature>();
+                    if (exceptionFeature != null)
+                    {
+                        var logger = context.RequestServices
+                            .GetRequiredService<ILoggerFactory>()
+                            .CreateLogger("Backend.UnhandledException");
+                        logger.LogError(
+                            exceptionFeature.Error,
+                            "Unhandled exception processing {Method} {Path}",
+                            context.Request.Method,
+                            context.Request.Path);
+                    }
+
+                    if (!context.Response.HasStarted)
+                    {
+                        var corsPolicyProvider = context.RequestServices.GetService<ICorsPolicyProvider>();
+                        var corsService = context.RequestServices.GetService<ICorsService>();
+                        if (corsPolicyProvider != null && corsService != null)
+                        {
+                            var corsPolicy = await corsPolicyProvider.GetPolicyAsync(context, "FrontendPolicy");
+                            if (corsPolicy != null)
+                            {
+                                var corsResult = corsService.EvaluatePolicy(context, corsPolicy);
+                                corsService.ApplyResult(corsResult, context.Response);
+                            }
+                        }
+
+                        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+                        context.Response.ContentType = "application/json";
+                        await context.Response.WriteAsJsonAsync(new ResponseDTO<object>
+                        {
+                            Success = false,
+                            Message = "An unexpected server error occurred.",
+                            Data = null
+                        });
+                    }
+                });
+            });
+
+            // CORS must run before authentication and authorization.
             app.UseCors("FrontendPolicy");
 
             app.UseAuthentication();

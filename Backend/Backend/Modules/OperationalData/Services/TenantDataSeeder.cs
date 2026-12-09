@@ -50,7 +50,7 @@ namespace Backend.Modules.OperationalData.Services
         private async Task SeedTenantAsync(Guid tenantId, CancellationToken cancellationToken)
         {
             await using var transaction = await _database.Database.BeginTransactionAsync(
-                IsolationLevel.Serializable,
+                IsolationLevel.RepeatableRead,
                 cancellationToken);
 
             var systems = await _database.Systems.IgnoreQueryFilters()
