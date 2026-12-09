@@ -1,6 +1,7 @@
 
 using System.Security.Claims;
 using System.Text;
+using System.Text.RegularExpressions;
 using Backend.Infrastructure.Persistence;
 using Backend.Modules.IAM.Tests;
 using Backend.Modules.Identity.Enums;
@@ -302,17 +303,52 @@ namespace Backend
 
             builder.Services.AddControllers();
 
-            // CORS - Allow the deployed Vercel frontend and local frontend
+            // CORS - Allow configured frontend production, preview, and local origins
+            var configuredOrigins = (builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
+                .Concat(
+                    (builder.Configuration["CORS_ALLOWED_ORIGINS"] ?? string.Empty)
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+
+            var allowedOrigins = new HashSet<string>(
+                new[]
+                {
+                    "http://localhost:5173",
+                    "https://localhost:5173",
+                    "http://localhost:4173",
+                    "https://resiliencexfrontend.vercel.app",
+                    "https://upsproject.vercel.app",
+                }
+                .Concat(configuredOrigins)
+                .Select(o => o.Trim().TrimEnd('/')),
+                StringComparer.OrdinalIgnoreCase);
+
+            var vercelPreviewOriginPattern = new Regex(
+                @"^(resiliencexfrontend|upsproject)-[a-z0-9-]+-gridlock5\.vercel\.app$",
+                RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
             builder.Services.AddCors(options =>
             {
                 options.AddPolicy("FrontendPolicy", policy =>
                 {
                     policy
-                        .WithOrigins(
-                            "https://resiliencexfrontend-hyx1v8svs-gridlock5.vercel.app",
-                            "http://localhost:5173"
-                            
-                        )
+                        .SetIsOriginAllowed(origin =>
+                        {
+                            if (string.IsNullOrWhiteSpace(origin))
+                            {
+                                return false;
+                            }
+
+                            var normalizedOrigin = origin.Trim().TrimEnd('/');
+                            if (allowedOrigins.Contains(normalizedOrigin))
+                            {
+                                return true;
+                            }
+
+                            return Uri.TryCreate(normalizedOrigin, UriKind.Absolute, out var uri)
+                                && string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
+                                && uri.IsDefaultPort
+                                && vercelPreviewOriginPattern.IsMatch(uri.Host);
+                        })
                         .AllowAnyHeader()
                         .AllowAnyMethod();
                 });
