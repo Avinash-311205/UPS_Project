@@ -317,11 +317,8 @@ namespace Backend
             var allowedOrigins = new HashSet<string>(
                 new[]
                 {
-                    "http://localhost:5173",
-                    "https://localhost:5173",
-                    "http://localhost:4173",
-                    "https://resiliencexfrontend.vercel.app",
-                    "https://upsproject.vercel.app",
+                    "https://zippy-harmony-production-84b6bb5c.up.railway.app",
+                    "http://localhost:5173"
                 }
                 .Concat(configuredOrigins)
                 .Select(o => o.Trim().TrimEnd('/')),
