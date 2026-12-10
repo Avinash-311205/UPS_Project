@@ -309,42 +309,18 @@ namespace Backend
             builder.Services.AddControllers();
 
             // CORS - Allow configured frontend production, preview, and local origins
-            var configuredOrigins = (builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
-                .Concat(
-                    (builder.Configuration["CORS_ALLOWED_ORIGINS"] ?? string.Empty)
-                        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+            var allowedOrigins = BuildAllowedCorsOrigins(builder.Configuration);
 
-            var allowedOrigins = new HashSet<string>(
-                new[]
-                {
-                    "https://zippy-harmony-production-84b6bb5c.up.railway.app",
-                    "http://localhost:5173"
-                }
-                .Concat(configuredOrigins)
-                .Select(o => o.Trim().TrimEnd('/')),
-                StringComparer.OrdinalIgnoreCase);
-
-            
-
-           builder.Services.AddCors(options =>
-{
-    options.AddPolicy("FrontendPolicy", policy =>
-    {
-        policy
-            .SetIsOriginAllowed(origin =>
+            builder.Services.AddCors(options =>
             {
-                if (string.IsNullOrWhiteSpace(origin))
+                options.AddPolicy("FrontendPolicy", policy =>
                 {
-                    return false;
-                }
-
-                var normalizedOrigin = origin.Trim().TrimEnd('/');
-                return allowedOrigins.Contains(normalizedOrigin);
-            })
-            .AllowAnyHeader()
-            .AllowAnyMethod();
-    });
-});
+                    policy
+                        .SetIsOriginAllowed(origin => IsCorsOriginAllowed(origin, allowedOrigins))
+                        .AllowAnyHeader()
+                        .AllowAnyMethod();
+                });
+            });
 
             // OpenAPI / Swagger with JWT Bearer support
             builder.Services.AddEndpointsApiExplorer();
@@ -445,6 +421,52 @@ namespace Backend
             app.MapControllers();
 
             app.Run();
+        }
+
+        private static readonly Regex VercelPreviewOriginPattern = new(
+            @"^(resiliencexfrontend|upsproject)-[a-z0-9-]+-gridlock5\.vercel\.app$",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        public static HashSet<string> BuildAllowedCorsOrigins(IConfiguration configuration)
+        {
+            var configuredOrigins = (configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
+                .Concat(
+                    (configuration["CORS_ALLOWED_ORIGINS"] ?? string.Empty)
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+
+            return new HashSet<string>(
+                new[]
+                {
+                    "https://zippy-harmony-production-84b6bb5c.up.railway.app",
+                    "https://resiliencexfrontend.vercel.app",
+                    "https://upsproject.vercel.app",
+                    "http://localhost:5173",
+                    "https://localhost:5173",
+                    "http://localhost:4173"
+                }
+                .Concat(configuredOrigins)
+                .Select(o => o.Trim().TrimEnd('/'))
+                .Where(o => !string.IsNullOrWhiteSpace(o)),
+                StringComparer.OrdinalIgnoreCase);
+        }
+
+        public static bool IsCorsOriginAllowed(string? origin, IReadOnlySet<string> allowedOrigins)
+        {
+            if (string.IsNullOrWhiteSpace(origin))
+            {
+                return false;
+            }
+
+            var normalizedOrigin = origin.Trim().TrimEnd('/');
+            if (allowedOrigins.Contains(normalizedOrigin))
+            {
+                return true;
+            }
+
+            return Uri.TryCreate(normalizedOrigin, UriKind.Absolute, out var uri)
+                && string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
+                && uri.IsDefaultPort
+                && VercelPreviewOriginPattern.IsMatch(uri.Host);
         }
     }
 }

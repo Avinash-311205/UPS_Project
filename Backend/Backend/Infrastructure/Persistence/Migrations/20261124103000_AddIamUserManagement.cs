@@ -47,9 +47,9 @@ namespace Backend.Infrastructure.Persistence.Migrations
                 nullable: true);
 
             // Generated column: RootTenantId equals TenantId when AccountType is Root (1), NULL otherwise.
-            // In MySQL, multiple NULL values are treated as distinct by unique indexes.
-            // This guarantees that each Tenant can have at most ONE Root account at the database engine level.
-            migrationBuilder.Sql("ALTER TABLE Users ADD COLUMN RootTenantId char(36) GENERATED ALWAYS AS (CASE WHEN AccountType = 1 THEN TenantId ELSE NULL END) STORED;");
+            // In MySQL/TiDB, multiple NULL values are treated as distinct by unique indexes.
+            // VIRTUAL is required for TiDB Cloud compatibility (TiDB rejects ALTER TABLE ... ADD COLUMN ... STORED).
+            migrationBuilder.Sql("ALTER TABLE Users ADD COLUMN RootTenantId char(36) GENERATED ALWAYS AS (CASE WHEN AccountType = 1 THEN TenantId ELSE NULL END) VIRTUAL;");
             migrationBuilder.Sql("CREATE UNIQUE INDEX UX_Users_RootTenantId ON Users (RootTenantId);");
 
             // Precision account migration using inspected Primary Keys and expected TenantIds

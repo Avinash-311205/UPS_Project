@@ -1,3 +1,4 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -5,6 +6,11 @@ using Backend.Common.Responses;
 using Backend.Controllers;
 using Backend.Infrastructure.Persistence;
 using Backend.Modules.Graph.Services;
+using Backend.Modules.Identity.DTOs;
+using Backend.Modules.Identity.Enums;
+using Backend.Modules.Identity.Interfaces;
+using Backend.Modules.Identity.Models;
+using Backend.Modules.Identity.Services;
 using Backend.Modules.Incidents.DTOs;
 using Backend.Modules.Incidents.Enums;
 using Backend.Modules.Incidents.Models;
@@ -22,14 +28,17 @@ using Backend.Modules.Systems.Models;
 using Backend.Modules.Systems.Services;
 using Backend.Modules.Systems.Tests;
 using Backend.Modules.Tenants.Interfaces;
+using Backend.Modules.Tenants.Models;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backend.Modules.OperationalData.Tests
@@ -38,6 +47,57 @@ namespace Backend.Modules.OperationalData.Tests
     {
         public Guid? TenantId { get; set; }
         public bool HasTenant => TenantId.HasValue;
+    }
+
+    internal sealed class InMemoryUserRepository : IUserRepository
+    {
+        private readonly List<User> _users = new();
+        private int _nextId = 1;
+
+        public Task<User?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+            => Task.FromResult(_users.FirstOrDefault(u => u.Id == id));
+
+        public Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken = default)
+        {
+            var identifier = email.Trim().ToLowerInvariant();
+            var match = _users.FirstOrDefault(u =>
+                u.Email.Equals(identifier, StringComparison.OrdinalIgnoreCase) ||
+                u.Username.Equals(identifier, StringComparison.OrdinalIgnoreCase));
+            return Task.FromResult(match);
+        }
+
+        public Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken = default)
+            => Task.FromResult(_users.Any(u => u.Email.Equals(email.Trim(), StringComparison.OrdinalIgnoreCase)));
+
+        public Task<User> AddAsync(User user, CancellationToken cancellationToken = default)
+        {
+            if (user.Id == 0)
+            {
+                user.Id = _nextId++;
+            }
+            _users.Add(user);
+            return Task.FromResult(user);
+        }
+
+        public Task<User> UpdateAsync(User user, CancellationToken cancellationToken = default)
+            => Task.FromResult(user);
+    }
+
+    internal sealed class InMemoryTenantRepository : ITenantRepository
+    {
+        public List<Tenant> Tenants { get; } = new();
+
+        public Task<Tenant?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+            => Task.FromResult(Tenants.FirstOrDefault(t => t.Id == id));
+
+        public Task<Tenant?> GetByNameAsync(string name, CancellationToken cancellationToken = default)
+            => Task.FromResult(Tenants.FirstOrDefault(t => t.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase)));
+
+        public Task<Tenant> AddAsync(Tenant tenant, CancellationToken cancellationToken = default)
+        {
+            Tenants.Add(tenant);
+            return Task.FromResult(tenant);
+        }
     }
 
     public static class ProductionRegressionTests
@@ -339,6 +399,181 @@ namespace Backend.Modules.OperationalData.Tests
                 if (json == null || json.Success || string.IsNullOrWhiteSpace(json.Message))
                 {
                     throw new Exception("Expected non-empty JSON ResponseDTO error payload.");
+                }
+            });
+
+            RunTest("Fresh database EF Core migration script (0 to AddOperationalDemoData) is TiDB-compatible with VIRTUAL RootTenantId", () =>
+            {
+                var options = new DbContextOptionsBuilder<AppDbContext>()
+                    .UseMySQL("Server=localhost;Database=resiliencex_test;User=root;Password=dummy;")
+                    .Options;
+                using var db = new AppDbContext(options);
+
+                var migrationsAssembly = db.GetService<IMigrationsAssembly>();
+                if (migrationsAssembly.Migrations.Count != 12)
+                {
+                    throw new Exception($"Expected 12 migrations, found {migrationsAssembly.Migrations.Count}.");
+                }
+
+                var script = db.GetService<IMigrator>().GenerateScript(
+                    fromMigration: null,
+                    toMigration: "20261209052302_AddOperationalDemoData");
+
+                if (Regex.IsMatch(script, @"\bGENERATED\s+ALWAYS\s+AS\b[^\r\n;]*\bSTORED\b", RegexOptions.IgnoreCase))
+                {
+                    throw new Exception("Fresh-DB migration script contains TiDB-incompatible STORED generated column.");
+                }
+
+                if (!script.Contains("RootTenantId char(36) GENERATED ALWAYS AS (CASE WHEN AccountType = 1 THEN TenantId ELSE NULL END) VIRTUAL", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new Exception("Fresh-DB migration script is missing VIRTUAL RootTenantId generated column.");
+                }
+
+                foreach (var expectedFragment in new[]
+                {
+                    "CREATE TABLE `Users`",
+                    "CREATE TABLE `Tenants`",
+                    "CREATE TABLE `LogisticsSystems`",
+                    "CREATE TABLE `SystemDependencies`",
+                    "CREATE TABLE `BusinessOperations`",
+                    "CREATE TABLE `SystemBusinessOperations`",
+                    "CREATE TABLE `Incidents`",
+                    "CREATE TABLE `AttackSimulationResults`",
+                    "CREATE TABLE `ContinuityPlans`",
+                    "CREATE TABLE `Shipments`",
+                    "CREATE TABLE `TemporaryShipmentRecords`",
+                    "CREATE UNIQUE INDEX UX_Users_RootTenantId ON Users (RootTenantId)",
+                    "`CpuUsagePercent`",
+                    "`HealthStatus`",
+                    "`IncidentCode`",
+                    "`DetectionSource`",
+                    "`ApplicationRole`",
+                    "'20261209052302_AddOperationalDemoData'"
+                })
+                {
+                    if (!script.Contains(expectedFragment, StringComparison.Ordinal))
+                    {
+                        throw new Exception($"Fresh-DB migration script is missing expected fragment: {expectedFragment}");
+                    }
+                }
+            });
+
+            RunTest("Program CORS origin policy allows Railway, Vercel production, scoped gridlock5 previews, localhost, and rejects untrusted origins", () =>
+            {
+                var config = new ConfigurationBuilder()
+                    .AddInMemoryCollection(new Dictionary<string, string?>
+                    {
+                        ["CORS_ALLOWED_ORIGINS"] = "https://custom.resiliencex.example"
+                    })
+                    .Build();
+
+                var allowed = Program.BuildAllowedCorsOrigins(config);
+
+                foreach (var validOrigin in new[]
+                {
+                    "https://zippy-harmony-production-84b6bb5c.up.railway.app",
+                    "https://resiliencexfrontend.vercel.app",
+                    "https://upsproject.vercel.app",
+                    "https://upsproject-dmq4iug3m-gridlock5.vercel.app",
+                    "https://resiliencexfrontend-hyx1v8svs-gridlock5.vercel.app",
+                    "http://localhost:5173",
+                    "https://localhost:5173",
+                    "http://localhost:4173",
+                    "https://custom.resiliencex.example/"
+                })
+                {
+                    if (!Program.IsCorsOriginAllowed(validOrigin, allowed))
+                    {
+                        throw new Exception($"Expected CORS origin '{validOrigin}' to be allowed.");
+                    }
+                }
+
+                foreach (var invalidOrigin in new[]
+                {
+                    "",
+                    "https://evil.example.com",
+                    "http://upsproject-dmq4iug3m-gridlock5.vercel.app",
+                    "https://upsproject-dmq4iug3m-attacker.vercel.app",
+                    "https://resiliencexfrontend.vercel.app:8443"
+                })
+                {
+                    if (Program.IsCorsOriginAllowed(invalidOrigin, allowed))
+                    {
+                        throw new Exception($"Expected untrusted CORS origin '{invalidOrigin}' to be rejected.");
+                    }
+                }
+            });
+
+            RunTest("AuthService registration and login enforce Root owner, tenant claim, SecurityStamp, ApplicationRole, and status checks", () =>
+            {
+                var userRepo = new InMemoryUserRepository();
+                var tenantRepo = new InMemoryTenantRepository();
+                var config = new ConfigurationBuilder()
+                    .AddInMemoryCollection(new Dictionary<string, string?>
+                    {
+                        ["Jwt:Key"] = "SuperSecretIntegrationTestSigningKey32Chars!",
+                        ["Jwt:Issuer"] = "ResilienceX",
+                        ["Jwt:Audience"] = "ResilienceXClient",
+                        ["Jwt:ExpiryMinutes"] = "60"
+                    })
+                    .Build();
+
+                var authService = new AuthService(
+                    userRepo,
+                    tenantRepo,
+                    new PasswordHasher<User>(),
+                    config);
+
+                var registered = authService.RegisterAsync(new RegisterDTO
+                {
+                    Username = "secops_owner",
+                    Email = "owner@resiliencex.test",
+                    Password = "StrongPassword123!",
+                    Role = "security-admin",
+                    TenantName = "Fresh Org Workspace"
+                }).GetAwaiter().GetResult() ?? throw new Exception("Expected registration to succeed.");
+
+                if (registered.AccountType != AccountType.Root ||
+                    registered.Status != UserStatus.Active ||
+                    registered.ApplicationRole != UserRole.SecurityAdmin ||
+                    !registered.TenantId.HasValue ||
+                    string.IsNullOrWhiteSpace(registered.SecurityStamp))
+                {
+                    throw new Exception("Registered user did not receive Root, Active, SecurityAdmin, TenantId, or SecurityStamp.");
+                }
+
+                var loginResult = authService.LoginAsync(new LoginDTO
+                {
+                    Email = "secops_owner",
+                    Password = "StrongPassword123!"
+                }).GetAwaiter().GetResult() ?? throw new Exception("Expected login by username to succeed.");
+
+                var jwt = new JwtSecurityTokenHandler().ReadJwtToken(loginResult.Token);
+                if (jwt.Claims.FirstOrDefault(c => c.Type == "tenant_id")?.Value != registered.TenantId.Value.ToString() ||
+                    jwt.Claims.FirstOrDefault(c => c.Type == "sec_stamp")?.Value != registered.SecurityStamp ||
+                    jwt.Claims.FirstOrDefault(c => c.Type == "account_type")?.Value != nameof(AccountType.Root) ||
+                    jwt.Claims.FirstOrDefault(c => c.Type == "application_role")?.Value != "security-admin")
+                {
+                    throw new Exception("Generated JWT claims do not match user IAM/tenant attributes.");
+                }
+
+                if (!string.IsNullOrEmpty(registered.PasswordHash))
+                {
+                    throw new Exception("RegisterAsync must not expose PasswordHash on the returned user.");
+                }
+
+                var storedUser = userRepo.GetByIdAsync(registered.Id).GetAwaiter().GetResult()
+                    ?? throw new Exception("Expected registered user to remain stored in repository.");
+                storedUser.Status = UserStatus.Inactive;
+                var inactiveLogin = authService.LoginAsync(new LoginDTO
+                {
+                    Email = "owner@resiliencex.test",
+                    Password = "StrongPassword123!"
+                }).GetAwaiter().GetResult();
+
+                if (inactiveLogin != null)
+                {
+                    throw new Exception("Inactive user must not be able to log in.");
                 }
             });
 

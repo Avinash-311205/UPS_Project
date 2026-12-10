@@ -76,10 +76,22 @@ namespace Backend.Modules.Identity.Services
             // Persist user via repository
             var createdUser = await _userRepository.AddAsync(user, cancellationToken);
 
-            // Ensure PasswordHash is not exposed in returned entity
-            createdUser.PasswordHash = string.Empty;
-
-            return createdUser;
+            // Return a sanitized copy so PasswordHash is not exposed without mutating the tracked entity
+            return new User
+            {
+                Id = createdUser.Id,
+                Username = createdUser.Username,
+                Email = createdUser.Email,
+                PasswordHash = string.Empty,
+                TenantId = createdUser.TenantId,
+                Tenant = createdUser.Tenant,
+                AccountType = createdUser.AccountType,
+                ApplicationRole = createdUser.ApplicationRole,
+                Status = createdUser.Status,
+                SecurityStamp = createdUser.SecurityStamp,
+                CreatedAt = createdUser.CreatedAt,
+                UpdatedAt = createdUser.UpdatedAt
+            };
         }
 
         public async Task<(User User, string Token)?> LoginAsync(LoginDTO loginDto, CancellationToken cancellationToken = default)
@@ -161,11 +173,20 @@ namespace Backend.Modules.Identity.Services
                     Username = username,
                     Email = email,
                     TenantId = tenant.Id,
+                    AccountType = Backend.Modules.Identity.Enums.AccountType.Root,
+                    ApplicationRole = UserRole.OperationsManager,
+                    Status = Backend.Modules.Identity.Enums.UserStatus.Active,
+                    SecurityStamp = Guid.NewGuid().ToString(),
+                    CreatedAt = DateTime.UtcNow,
                     PasswordHash = _passwordHasher.HashPassword(
                         new User(),
                         Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)))
                 };
                 user = await _userRepository.AddAsync(user, cancellationToken);
+            }
+            else if (user.Status != Backend.Modules.Identity.Enums.UserStatus.Active)
+            {
+                return null;
             }
             await EnsureLoginStateAsync(user, cancellationToken);
 
