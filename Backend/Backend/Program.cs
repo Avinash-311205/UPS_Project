@@ -324,9 +324,7 @@ namespace Backend
                 .Select(o => o.Trim().TrimEnd('/')),
                 StringComparer.OrdinalIgnoreCase);
 
-            var vercelPreviewOriginPattern = new Regex(
-                @"^(resiliencexfrontend|upsproject)-[a-z0-9-]+-gridlock5\.vercel\.app$",
-                RegexOptions.IgnoreCase | RegexOptions.Compiled);
+            
 
             builder.Services.AddCors(options =>
             {
