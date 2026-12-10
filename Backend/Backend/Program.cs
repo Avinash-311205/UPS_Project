@@ -326,33 +326,25 @@ namespace Backend
 
             
 
-            builder.Services.AddCors(options =>
+           builder.Services.AddCors(options =>
+{
+    options.AddPolicy("FrontendPolicy", policy =>
+    {
+        policy
+            .SetIsOriginAllowed(origin =>
             {
-                options.AddPolicy("FrontendPolicy", policy =>
+                if (string.IsNullOrWhiteSpace(origin))
                 {
-                    policy
-                        .SetIsOriginAllowed(origin =>
-                        {
-                            if (string.IsNullOrWhiteSpace(origin))
-                            {
-                                return false;
-                            }
+                    return false;
+                }
 
-                            var normalizedOrigin = origin.Trim().TrimEnd('/');
-                            if (allowedOrigins.Contains(normalizedOrigin))
-                            {
-                                return true;
-                            }
-
-                            return Uri.TryCreate(normalizedOrigin, UriKind.Absolute, out var uri)
-                                && string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
-                                && uri.IsDefaultPort
-                                && vercelPreviewOriginPattern.IsMatch(uri.Host);
-                        })
-                        .AllowAnyHeader()
-                        .AllowAnyMethod();
-                });
-            });
+                var normalizedOrigin = origin.Trim().TrimEnd('/');
+                return allowedOrigins.Contains(normalizedOrigin);
+            })
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
 
             // OpenAPI / Swagger with JWT Bearer support
             builder.Services.AddEndpointsApiExplorer();
